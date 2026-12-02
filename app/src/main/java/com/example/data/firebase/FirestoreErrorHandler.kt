@@ -20,7 +20,7 @@ fun handleFirestoreError(
     exception: Throwable,
     operationType: OperationType,
     path: String?,
-    auth: FirebaseAuth? = runCatching { FirebaseAuth.getInstance() }.getOrNull()
+    auth: FirebaseAuth? = null
 ): String {
     val causes = generateSequence(exception) { it.cause }
     val rootError = causes.firstOrNull { it is FirebaseFirestoreException }

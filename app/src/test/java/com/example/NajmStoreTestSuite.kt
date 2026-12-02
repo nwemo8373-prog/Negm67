@@ -122,6 +122,24 @@ class NajmStoreTestSuite {
     }
 
     @Test
+    fun `firebase config helper reads identifiers dynamically without crashing`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        // Must never throw even if FirebaseApp is uninitialized in test environment
+        val initialized = FirebaseConfigHelper.isFirebaseInitialized(context)
+        val firestore = FirebaseConfigHelper.getFirestoreOrNull(context)
+        val auth = FirebaseConfigHelper.getAuthOrNull(context)
+        val storage = FirebaseConfigHelper.getStorageOrNull(context)
+        val webClientId = FirebaseConfigHelper.getWebClientId(context)
+        if (!initialized) {
+            assertEquals(null, firestore)
+            assertEquals(null, auth)
+            assertEquals(null, storage)
+        }
+        // webClientId is null or a non-empty string read via getIdentifier
+        assertTrue(webClientId == null || webClientId.isNotBlank())
+    }
+
+    @Test
     fun `notification helper creates all 4 store channels`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         NajmNotificationHelper.ensureChannels(context)

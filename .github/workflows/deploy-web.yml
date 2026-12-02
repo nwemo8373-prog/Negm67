@@ -1,4 +1,4 @@
-name: Deploy NAJM STORE Web & Firebase Rules
+name: Deploy NAJM STORE Web & Cloud Functions
 
 on:
   push:
@@ -11,28 +11,43 @@ on:
   workflow_dispatch:
 
 jobs:
-  deploy_web_and_firebase:
+  build_and_deploy_web:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v4
+      - name: Checkout Repository
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v6
         with:
           node-version: '24'
 
       - name: Build Official Store Website
         working-directory: web
         run: |
-          npm ci || npm install
+          npm install
           npm run build
 
       - name: Build Cloud Functions
         working-directory: functions
         run: |
-          npm ci || npm install
+          npm install
           npm run build
 
-      - name: Deploy to Firebase Hosting & Rules
-        if: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
+      - name: Check Firebase Hosting Secret Availability
+        id: check_secret
+        env:
+          SA_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -n "$SA_JSON" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "FIREBASE_SERVICE_ACCOUNT secret not configured; skipping live Hosting deploy."
+          fi
+
+      - name: Deploy to Firebase Hosting
+        if: steps.check_secret.outputs.ready == 'true'
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
