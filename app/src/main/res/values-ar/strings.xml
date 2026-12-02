@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">Najm Store</string>
+    <string name="store_brand_title">NAJM STORE</string>
+    <string name="store_brand_arabic">متجر نجم</string>
+    <string name="store_tagline">متجر تطبيقات أندرويد بمستوى عالمي</string>
+    <string name="skip_intro">تخطي</string>
+    <string name="search_hint">ابحث عن التطبيقات، المطورين، التصنيفات...</string>
+    <string name="sign_in_google">تسجيل الدخول عبر Google</string>
+    <string name="browse_as_guest">استعراض المتجر كزائر</string>
+    <string name="publish_new_app">+ نشر تطبيق جديد</string>
+    <string name="commercial_account">حساب تجاري</string>
+    <string name="notif_channel_new_apps">التطبيقات والإصدارات الجديدة</string>
+    <string name="notif_channel_updates">تحديثات التطبيقات</string>
+    <string name="notif_channel_owner">تنبيهات المالك والحسابات التجارية</string>
+    <string name="notif_channel_downloads">التنزيلات وفحص الأمان</string>
+</resources>

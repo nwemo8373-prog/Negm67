@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.aistudio.najmstore.vxqrmk",
+      "sha256_cert_fingerprints": [
+        "61:8F:DB:D7:D6:32:6F:7D:DC:DF:62:FA:90:78:FF:09:76:42:C9:DE:10:CC:3B:09:0A:4A:7C:81:4E:D0:0D:AF"
+      ]
+    }
+  }
+]

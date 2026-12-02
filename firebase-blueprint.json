@@ -1,0 +1,298 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private authenticated Najm Store user account profile and preferences.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID" },
+        "displayName": { "type": "string", "description": "Display name" },
+        "email": { "type": "string", "description": "Account email" },
+        "photoUrl": { "type": "string", "description": "Profile avatar URL" },
+        "role": { "type": "string", "enum": ["user", "moderator", "publisher", "admin", "owner"] },
+        "status": { "type": "string", "enum": ["active", "suspended", "banned"] },
+        "phoneNumber": { "type": "string", "description": "Optional verified contact phone number" },
+        "businessVerified": { "type": "boolean" },
+        "favoriteAppIds": { "type": "array", "description": "Bookmarked app IDs (max 100)" },
+        "notificationsEnabled": { "type": "boolean" },
+        "notifyNewApps": { "type": "boolean" },
+        "notifyUpdates": { "type": "boolean" },
+        "notifyPromos": { "type": "boolean" },
+        "language": { "type": "string", "enum": ["ar", "en"] },
+        "fcmToken": { "type": "string", "description": "FCM registration token" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "ServerTimestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "ServerTimestamp" }
+      },
+      "required": ["uid", "displayName", "email", "role", "status", "createdAt", "updatedAt"]
+    },
+    "StaffRole": {
+      "title": "StaffRole",
+      "description": "Server-authoritative RBAC role record managed by the store owner.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string", "enum": ["owner", "admin", "publisher", "moderator"] },
+        "grantedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "role", "grantedBy", "createdAt", "updatedAt"]
+    },
+    "StoreApp": {
+      "title": "StoreApp",
+      "description": "Published or staged Android application listing in Najm Store.",
+      "type": "object",
+      "properties": {
+        "packageName": { "type": "string" },
+        "titleAr": { "type": "string" },
+        "titleEn": { "type": "string" },
+        "shortDescription": { "type": "string" },
+        "fullDescription": { "type": "string" },
+        "iconUrl": { "type": "string" },
+        "bannerUrl": { "type": "string" },
+        "screenshots": { "type": "array" },
+        "categoryId": { "type": "string" },
+        "developerName": { "type": "string" },
+        "publisherUid": { "type": "string" },
+        "latestVersionCode": { "type": "integer" },
+        "latestVersionName": { "type": "string" },
+        "apkUrl": { "type": "string" },
+        "fileSizeBytes": { "type": "integer" },
+        "sha256": { "type": "string" },
+        "signingCertificate": { "type": "string" },
+        "minSdk": { "type": "integer" },
+        "languageSupport": { "type": "string" },
+        "keywords": { "type": "array" },
+        "features": { "type": "array" },
+        "permissionsList": { "type": "array" },
+        "releaseNotes": { "type": "string" },
+        "websiteUrl": { "type": "string" },
+        "supportUrl": { "type": "string" },
+        "privacyUrl": { "type": "string" },
+        "ageRating": { "type": "string" },
+        "pricingType": { "type": "string", "enum": ["free", "paid"] },
+        "priceDisplay": { "type": "string" },
+        "sectionTag": { "type": "string", "enum": ["featured", "recommended", "new", "updated", "standard"] },
+        "pinnedHome": { "type": "boolean" },
+        "featuredApp": { "type": "boolean" },
+        "securityStatus": { "type": "string", "enum": ["verified_signature", "pending_scan", "flagged"] },
+        "downloadCount": { "type": "integer" },
+        "averageRating": { "type": "number" },
+        "reviewCount": { "type": "integer" },
+        "status": { "type": "string", "enum": ["draft", "pending_review", "published", "hidden", "rejected", "suspended"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["packageName", "titleAr", "titleEn", "shortDescription", "fullDescription", "categoryId", "developerName", "publisherUid", "latestVersionCode", "latestVersionName", "fileSizeBytes", "minSdk", "pricingType", "sectionTag", "securityStatus", "downloadCount", "averageRating", "reviewCount", "status", "createdAt", "updatedAt"]
+    },
+    "AppVersion": {
+      "title": "AppVersion",
+      "description": "Immutable release artifact and signature metadata for an app version.",
+      "type": "object",
+      "properties": {
+        "appId": { "type": "string" },
+        "publisherUid": { "type": "string" },
+        "versionCode": { "type": "integer" },
+        "versionName": { "type": "string" },
+        "apkUrl": { "type": "string" },
+        "fileSize": { "type": "integer" },
+        "sha256": { "type": "string" },
+        "signingCertificate": { "type": "string" },
+        "releaseNotes": { "type": "string" },
+        "status": { "type": "string", "enum": ["draft", "published", "archived"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["appId", "publisherUid", "versionCode", "versionName", "fileSize", "sha256", "signingCertificate", "status", "createdAt"]
+    },
+    "AppReview": {
+      "title": "AppReview",
+      "description": "User rating and review scoped per user and app.",
+      "type": "object",
+      "properties": {
+        "appId": { "type": "string" },
+        "uid": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorPhotoUrl": { "type": "string" },
+        "rating": { "type": "integer" },
+        "comment": { "type": "string" },
+        "moderationStatus": { "type": "string", "enum": ["approved", "flagged", "removed"] },
+        "reportCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["appId", "uid", "authorName", "rating", "comment", "moderationStatus", "reportCount", "createdAt", "updatedAt"]
+    },
+    "DownloadRecord": {
+      "title": "DownloadRecord",
+      "description": "User download history entry.",
+      "type": "object",
+      "properties": {
+        "appId": { "type": "string" },
+        "uid": { "type": "string" },
+        "appTitle": { "type": "string" },
+        "versionCode": { "type": "integer" },
+        "versionName": { "type": "string" },
+        "status": { "type": "string", "enum": ["completed", "failed", "cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["appId", "uid", "appTitle", "versionCode", "versionName", "status", "createdAt"]
+    },
+    "StoreCategory": {
+      "title": "StoreCategory",
+      "description": "Marketplace category configured by store owner.",
+      "type": "object",
+      "properties": {
+        "nameAr": { "type": "string" },
+        "nameEn": { "type": "string" },
+        "iconKey": { "type": "string" },
+        "sortOrder": { "type": "integer" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["nameAr", "nameEn", "iconKey", "sortOrder", "active", "createdAt", "updatedAt"]
+    },
+    "StoreConfig": {
+      "title": "StoreConfig",
+      "description": "Dynamic home screen layout, hero banner, promos, and legal pages.",
+      "type": "object",
+      "properties": {
+        "active": { "type": "boolean" },
+        "sectionOrder": { "type": "array" },
+        "heroTitleAr": { "type": "string" },
+        "heroTitleEn": { "type": "string" },
+        "heroSubtitleAr": { "type": "string" },
+        "heroSubtitleEn": { "type": "string" },
+        "heroBannerUrl": { "type": "string" },
+        "promoBannerTitle": { "type": "string" },
+        "promoBannerUrl": { "type": "string" },
+        "promoTargetAppId": { "type": "string" },
+        "aboutText": { "type": "string" },
+        "privacyText": { "type": "string" },
+        "termsText": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["active", "sectionOrder", "heroTitleAr", "heroTitleEn", "updatedAt"]
+    },
+    "CommercialRequest": {
+      "title": "CommercialRequest",
+      "description": "Commercial / publisher verification request submitted from Settings.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "emailConfirmed": { "type": "boolean" },
+        "phoneNumber": { "type": "string" },
+        "businessName": { "type": "string" },
+        "contactName": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "businessBio": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "reviewedBy": { "type": "string" },
+        "reviewNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "emailConfirmed", "phoneNumber", "businessName", "contactName", "businessBio", "status", "createdAt", "updatedAt"]
+    },
+    "StoreNotification": {
+      "title": "StoreNotification",
+      "description": "Rich store notification delivered via FCM and realtime listener.",
+      "type": "object",
+      "properties": {
+        "titleAr": { "type": "string" },
+        "titleEn": { "type": "string" },
+        "bodyAr": { "type": "string" },
+        "bodyEn": { "type": "string" },
+        "type": { "type": "string", "enum": ["new_app", "app_update", "featured", "promo", "admin_notice", "commercial_request", "commercial_approved"] },
+        "targetAudience": { "type": "string", "enum": ["all", "owners", "user"] },
+        "targetUid": { "type": "string" },
+        "appId": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "senderUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["titleAr", "titleEn", "bodyAr", "bodyEn", "type", "targetAudience", "senderUid", "createdAt"]
+    },
+    "ContentReport": {
+      "title": "ContentReport",
+      "description": "User report on an application or comment.",
+      "type": "object",
+      "properties": {
+        "reporterUid": { "type": "string" },
+        "targetType": { "type": "string", "enum": ["app", "review"] },
+        "targetId": { "type": "string" },
+        "reason": { "type": "string" },
+        "status": { "type": "string", "enum": ["open", "resolved", "dismissed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterUid", "targetType", "targetId", "reason", "status", "createdAt"]
+    },
+    "AdminLog": {
+      "title": "AdminLog",
+      "description": "Immutable administrative audit log entry.",
+      "type": "object",
+      "properties": {
+        "adminUid": { "type": "string" },
+        "adminEmail": { "type": "string" },
+        "action": { "type": "string" },
+        "targetId": { "type": "string" },
+        "details": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["adminUid", "action", "targetId", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account documents."
+    },
+    "/staff/{staffUid}": {
+      "schema": { "$ref": "#/entities/StaffRole" },
+      "description": "Trusted staff/publisher role documents."
+    },
+    "/apps/{appId}": {
+      "schema": { "$ref": "#/entities/StoreApp" },
+      "description": "Store app catalog documents."
+    },
+    "/appVersions/{versionId}": {
+      "schema": { "$ref": "#/entities/AppVersion" },
+      "description": "App version release history."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/AppReview" },
+      "description": "App reviews and ratings."
+    },
+    "/downloads/{downloadId}": {
+      "schema": { "$ref": "#/entities/DownloadRecord" },
+      "description": "User download records."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/StoreCategory" },
+      "description": "Store categories."
+    },
+    "/storeConfig/{configId}": {
+      "schema": { "$ref": "#/entities/StoreConfig" },
+      "description": "Dynamic storefront configuration."
+    },
+    "/commercialRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/CommercialRequest" },
+      "description": "Commercial/business account verification applications."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/StoreNotification" },
+      "description": "Store notifications and owner alerts."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/ContentReport" },
+      "description": "User safety and content reports."
+    },
+    "/adminLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AdminLog" },
+      "description": "Immutable audit log."
+    }
+  }
+}

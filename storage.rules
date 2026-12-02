@@ -1,0 +1,47 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isBootstrappedOwner() {
+      return isSignedIn() &&
+             request.auth.token.email_verified == true &&
+             request.auth.token.email == 'tiknegm@gmail.com';
+    }
+
+    function isPublisherOrAdmin() {
+      return isBootstrappedOwner() ||
+             (isSignedIn() && request.auth.token.role in ['owner', 'admin', 'publisher']);
+    }
+
+    // Publicly readable store app assets (APKs, icons, banners, screenshots)
+    // Writes allowed only for owner/admin/publisher under size & content limits
+    match /apps/{appId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if isPublisherOrAdmin() &&
+                      request.resource.size <= 250 * 1024 * 1024;
+      allow delete: if isPublisherOrAdmin();
+    }
+
+    // User & commercial verification avatars
+    match /users/{uid}/{allPaths=**} {
+      allow read: if true;
+      allow write: if isSignedIn() &&
+                      request.auth.uid == uid &&
+                      request.resource.size <= 10 * 1024 * 1024 &&
+                      request.resource.contentType.matches('image/.*');
+      allow delete: if isSignedIn() && (request.auth.uid == uid || isBootstrappedOwner());
+    }
+
+    // Storefront banners
+    match /store/{allPaths=**} {
+      allow read: if true;
+      allow write: if isBootstrappedOwner() &&
+                      request.resource.size <= 15 * 1024 * 1024 &&
+                      request.resource.contentType.matches('image/.*');
+    }
+  }
+}

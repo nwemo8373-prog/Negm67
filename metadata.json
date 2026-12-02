@@ -1,0 +1,6 @@
+{
+  "name": "Najm Store",
+  "description": "NAJM STORE – متجر نجم: Premium Android App Marketplace, Owner Control Center, APK Inspector, Rich Notifications, and Official Web Store.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

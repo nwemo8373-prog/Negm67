@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">Najm Store</string>
+    <string name="store_brand_title">NAJM STORE</string>
+    <string name="store_brand_arabic">متجر نجم</string>
+    <string name="store_tagline">Next-Generation Android App Marketplace</string>
+    <string name="skip_intro">Skip</string>
+    <string name="search_hint">Search apps, developers, categories...</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="browse_as_guest">Browse Store as Guest</string>
+    <string name="publish_new_app">+ Publish New App</string>
+    <string name="commercial_account">Commercial Account</string>
+    <string name="notif_channel_new_apps">New Apps &amp; Releases</string>
+    <string name="notif_channel_updates">App Updates</string>
+    <string name="notif_channel_owner">Owner &amp; Business Alerts</string>
+    <string name="notif_channel_downloads">Downloads &amp; Security</string>
+</resources>
