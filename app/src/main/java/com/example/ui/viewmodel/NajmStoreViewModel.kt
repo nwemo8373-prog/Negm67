@@ -62,6 +62,8 @@ class NajmStoreViewModel(
 
     val isFirebaseReady: Boolean = FirebaseConfigHelper.isFirebaseInitialized(appContext)
     val isGoogleSignInReady: Boolean = FirebaseConfigHelper.isGoogleSignInConfigured(appContext)
+    val firebaseProjectId: String? = FirebaseConfigHelper.getProjectId(appContext)
+    val firestoreDatabaseId: String? = FirebaseConfigHelper.getFirestoreDatabaseId(appContext)
 
     val languageCode: StateFlow<String> = prefsRepo.languageFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "ar")
@@ -288,6 +290,98 @@ class NajmStoreViewModel(
                 _statusBanner.value = err
             }
         )
+    }
+
+    fun signInWithEmail(email: String, password: String) {
+        _authLoading.value = true
+        AuthManager.signInWithEmail(
+            auth = auth,
+            email = email,
+            password = password,
+            scope = viewModelScope,
+            onSuccess = { user ->
+                viewModelScope.launch {
+                    catalogRepo.ensureUserProfile(user)
+                    _authLoading.value = false
+                    _statusBanner.value = if (languageCode.value == "ar") {
+                        "مرحباً بك في متجر نجم، ${user.displayName ?: user.email ?: ""}"
+                    } else {
+                        "Welcome to Najm Store, ${user.displayName ?: user.email ?: ""}"
+                    }
+                }
+            },
+            onError = { err ->
+                _authLoading.value = false
+                _statusBanner.value = err
+            }
+        )
+    }
+
+    fun registerWithEmail(displayName: String, email: String, password: String) {
+        _authLoading.value = true
+        AuthManager.registerWithEmail(
+            auth = auth,
+            displayName = displayName,
+            email = email,
+            password = password,
+            scope = viewModelScope,
+            onSuccess = { user ->
+                viewModelScope.launch {
+                    catalogRepo.ensureUserProfile(user)
+                    _authLoading.value = false
+                    _statusBanner.value = if (languageCode.value == "ar") {
+                        "تم إنشاء الحساب وإرسال رابط التفعيل لبريدك الإلكتروني"
+                    } else {
+                        "Account created & verification email sent"
+                    }
+                }
+            },
+            onError = { err ->
+                _authLoading.value = false
+                _statusBanner.value = err
+            }
+        )
+    }
+
+    fun resetPassword(email: String) {
+        AuthManager.sendPasswordReset(
+            auth = auth,
+            email = email,
+            scope = viewModelScope,
+            onSuccess = {
+                _statusBanner.value = if (languageCode.value == "ar") {
+                    "تم إرسال رابط استعادة كلمة المرور إلى بريدك"
+                } else {
+                    "Password reset email sent"
+                }
+            },
+            onError = { _statusBanner.value = it }
+        )
+    }
+
+    fun resendVerificationEmail() {
+        AuthManager.sendVerificationEmail(
+            auth = auth,
+            scope = viewModelScope,
+            onSuccess = {
+                _statusBanner.value = if (languageCode.value == "ar") {
+                    "تم إعادة إرسال رسالة تأكيد البريد الإلكتروني"
+                } else {
+                    "Verification email resent"
+                }
+            },
+            onError = { _statusBanner.value = it }
+        )
+    }
+
+    fun refreshUserVerification() {
+        AuthManager.reloadUser(auth, viewModelScope) { refreshed ->
+            _statusBanner.value = if (refreshed?.isEmailVerified == true) {
+                if (languageCode.value == "ar") "تم تأكيد بريدك الإلكتروني بنجاح" else "Email verified successfully"
+            } else {
+                if (languageCode.value == "ar") "لم يتم تأكيد البريد بعد؛ تحقق من صندوق الوارد" else "Not verified yet; please check your inbox"
+            }
+        }
     }
 
     fun signOut() {

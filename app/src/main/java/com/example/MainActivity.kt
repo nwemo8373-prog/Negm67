@@ -138,6 +138,7 @@ class MainActivity : ComponentActivity() {
         pendingDeepLinkTarget = extractDeepLinkTarget(intent)
 
         val appCtx = applicationContext
+        FirebaseConfigHelper.ensureInitialized(appCtx)
         val viewModelFactory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -389,9 +390,9 @@ private fun NajmMainShell(
                 bottomBar = {
                     if (!useNavigationRail && showNavigationChrome) {
                         Surface(
-                            color = ObsidianSurface.copy(alpha = 0.96f),
+                            color = ObsidianSurface.copy(alpha = 0.94f),
                             border = BorderStroke(1.dp, MetallicBorder),
-                            shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
+                            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
                         ) {
                             NavigationBar(
                                 containerColor = Color.Transparent,
@@ -427,7 +428,7 @@ private fun NajmMainShell(
                                             selectedTextColor = NeonCyan,
                                             unselectedIconColor = MetallicMuted,
                                             unselectedTextColor = MetallicMuted,
-                                            indicatorColor = RoyalPurple.copy(alpha = 0.28f)
+                                            indicatorColor = RoyalPurple.copy(alpha = 0.32f)
                                         ),
                                         modifier = Modifier.testTag(tab.testTag)
                                     )
@@ -456,6 +457,8 @@ private fun NajmMainShell(
                                 categories = categories,
                                 config = storeConfig,
                                 isFirebaseReady = viewModel.isFirebaseReady,
+                                firebaseProjectId = viewModel.firebaseProjectId,
+                                isSignedIn = currentUser != null,
                                 effectiveRole = effectiveRole,
                                 unreadNotificationsCount = notifications.size,
                                 userPhotoUrl = userProfile?.photoUrl ?: currentUser?.photoUrl?.toString(),
@@ -463,7 +466,8 @@ private fun NajmMainShell(
                                 onOpenApp = { appId -> navController.navigate(NajmRoutes.appDetails(appId)) },
                                 onOpenNotifications = { navigateTopLevel(NajmRoutes.NOTIFICATIONS) },
                                 onOpenProfile = { navigateTopLevel(NajmRoutes.PROFILE) },
-                                onOpenPublishApp = { navController.navigate(NajmRoutes.publishApp()) }
+                                onOpenPublishApp = { navController.navigate(NajmRoutes.publishApp()) },
+                                onInitializeCloudStore = viewModel::seedStoreDefaults
                             )
                         }
 
@@ -519,12 +523,20 @@ private fun NajmMainShell(
                                 apps = publishedApps,
                                 commercialRequests = commercialRequests,
                                 storeConfig = storeConfig,
+                                isFirebaseReady = viewModel.isFirebaseReady,
+                                firebaseProjectId = viewModel.firebaseProjectId,
+                                firestoreDatabaseId = viewModel.firestoreDatabaseId,
                                 isGoogleSignInReady = viewModel.isGoogleSignInReady,
                                 authLoading = authLoading,
                                 notifyNewApps = notifyNewApps,
                                 notifyUpdates = notifyUpdates,
                                 notifyPromos = notifyPromos,
                                 onSignInGoogle = viewModel::signInWithGoogle,
+                                onSignInEmail = viewModel::signInWithEmail,
+                                onRegisterEmail = viewModel::registerWithEmail,
+                                onResetPassword = viewModel::resetPassword,
+                                onResendVerification = viewModel::resendVerificationEmail,
+                                onRefreshVerification = viewModel::refreshUserVerification,
                                 onSignOut = viewModel::signOut,
                                 onToggleLanguage = viewModel::toggleLanguage,
                                 onUpdateNotifPrefs = viewModel::updateNotificationPrefs,

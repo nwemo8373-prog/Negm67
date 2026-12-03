@@ -63,6 +63,7 @@ import com.example.data.model.StoreCategory
 import com.example.i18n.LocalNajmStrings
 import com.example.ui.components.AppIconThumbnail
 import com.example.ui.components.GlassCard
+import com.example.ui.components.NajmAuroraBackground
 import com.example.ui.components.formatCompactCount
 import com.example.ui.components.formatFileSize
 import com.example.ui.theme.AmberGold
@@ -131,14 +132,14 @@ fun SmartSearchScreen(
 
     val trending = remember(apps) { apps.sortedByDescending { it.downloadCount }.take(5) }
 
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(ObsidianBlack)
-            .testTag("smart_search_screen"),
-        contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 110.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
+    NajmAuroraBackground {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .testTag("smart_search_screen"),
+            contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 116.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
         item {
             OutlinedTextField(
                 value = query,
@@ -310,6 +311,7 @@ fun SmartSearchScreen(
             }
         }
     }
+    }
 }
 
 @Composable
@@ -329,14 +331,14 @@ fun DownloadsScreen(
     val isArabic = strings.isArabic
     val activeList = activeDownloads.values.toList()
 
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(ObsidianBlack)
-            .testTag("downloads_screen"),
-        contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 110.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
+    NajmAuroraBackground {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .testTag("downloads_screen"),
+            contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 116.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
         item {
             Text(
                 text = strings.navDownloads,
@@ -503,5 +505,6 @@ fun DownloadsScreen(
                 }
             }
         }
+    }
     }
 }

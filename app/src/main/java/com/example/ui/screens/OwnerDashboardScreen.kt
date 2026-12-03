@@ -69,6 +69,7 @@ import com.example.i18n.LocalNajmStrings
 import com.example.ui.components.AppIconThumbnail
 import com.example.ui.components.GlassCard
 import com.example.ui.components.InteractiveAnalyticsChart
+import com.example.ui.components.NajmAuroraBackground
 import com.example.ui.components.NajmGlowButton
 import com.example.ui.components.formatCompactCount
 import com.example.ui.theme.AmberGold
@@ -140,14 +141,14 @@ fun OwnerDashboardScreen(
     val rejectedCount = apps.count { it.status == "rejected" || it.status == "suspended" || it.status == "hidden" }
     val pendingCommercialCount = commercialRequests.count { it.status == "pending" }
 
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(ObsidianBlack)
-            .testTag("owner_dashboard_screen"),
-        contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 110.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
+    NajmAuroraBackground {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .testTag("owner_dashboard_screen"),
+            contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 116.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -705,6 +706,7 @@ fun OwnerDashboardScreen(
                 }
             }
         }
+    }
     }
 }
 

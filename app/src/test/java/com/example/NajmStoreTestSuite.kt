@@ -5,11 +5,13 @@ import android.content.Context
 import android.net.Uri
 import android.os.Build
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import com.example.apk.ApkDownloaderAndInstaller
 import com.example.apk.ApkInspector
@@ -246,7 +248,7 @@ class NajmStoreTestSuite {
     }
 
     @Test
-    fun `profile screen shows commercial account card and publish screen shows saf picker`() {
+    fun `profile screen shows commercial account card and multi-method auth controls`() {
         composeRule.setContent {
             NajmStoreTheme(languageCode = "ar") {
                 ProfileAndSettingsScreen(
@@ -256,6 +258,8 @@ class NajmStoreTestSuite {
                     apps = emptyList(),
                     commercialRequests = emptyList(),
                     storeConfig = StoreConfig(),
+                    isFirebaseReady = true,
+                    firebaseProjectId = "gen-lang-client-0776019211",
                     isGoogleSignInReady = true,
                     authLoading = false,
                     notifyNewApps = true,
@@ -272,6 +276,10 @@ class NajmStoreTestSuite {
                 )
             }
         }
+        composeRule.onNodeWithTag("auth_tab_0").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("auth_tab_1").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("email_auth_submit_btn").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("profile_settings_screen").performScrollToNode(hasTestTag("commercial_account_card"))
         composeRule.onNodeWithTag("commercial_account_card").assertIsDisplayed()
     }
 

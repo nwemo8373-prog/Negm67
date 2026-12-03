@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
+import com.example.R
 import com.example.apk.ApkDownloaderAndInstaller
 import com.example.data.firebase.FirebaseConfigHelper
 import com.example.data.model.ActiveDownloadState
@@ -79,6 +80,7 @@ import com.example.data.model.StoreApp
 import com.example.i18n.LocalNajmStrings
 import com.example.ui.components.AppIconThumbnail
 import com.example.ui.components.GlassCard
+import com.example.ui.components.NajmAuroraBackground
 import com.example.ui.components.NajmGlowButton
 import com.example.ui.components.PremiumAppCard
 import com.example.ui.components.StarRatingSelector
@@ -87,12 +89,14 @@ import com.example.ui.components.formatFileSize
 import com.example.ui.theme.AmberGold
 import com.example.ui.theme.CrimsonAlert
 import com.example.ui.theme.EmeraldVerified
+import com.example.ui.theme.HairlineBorderBright
 import com.example.ui.theme.MetallicBorder
 import com.example.ui.theme.MetallicMuted
 import com.example.ui.theme.MetallicSilver
 import com.example.ui.theme.NeonCyan
 import com.example.ui.theme.ObsidianBlack
 import com.example.ui.theme.ObsidianElevated
+import com.example.ui.theme.PlatinumWhite
 import com.example.ui.theme.RoyalPurple
 import java.io.File
 
@@ -143,77 +147,122 @@ fun AppDetailsScreen(
                 .takeIf { it.exists() }
     }
 
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(ObsidianBlack)
-            .testTag("app_details_screen"),
-        contentPadding = PaddingValues(bottom = 110.dp)
-    ) {
-        // Top App Bar
-        item {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                IconButton(onClick = onBack, modifier = Modifier.testTag("details_back_btn")) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = MetallicSilver)
-                }
-
-                Row {
-                    IconButton(
-                        onClick = {
-                            if (currentUid == null) onRequireSignIn() else onToggleFavorite()
-                        },
-                        modifier = Modifier.testTag("details_favorite_btn")
-                    ) {
-                        Icon(
-                            imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                            contentDescription = "Favorite",
-                            tint = if (isFavorite) CrimsonAlert else MetallicSilver
+    NajmAuroraBackground {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .testTag("app_details_screen"),
+            contentPadding = PaddingValues(bottom = 116.dp)
+        ) {
+            // Top App Bar + Hero Artwork Backdrop
+            item {
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    val backdrop = app.bannerUrl ?: app.screenshots.firstOrNull()
+                    if (!backdrop.isNullOrBlank()) {
+                        AsyncImage(
+                            model = backdrop,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(160.dp)
+                        )
+                    } else {
+                        androidx.compose.foundation.Image(
+                            painter = androidx.compose.ui.res.painterResource(id = R.drawable.img_hero_banner),
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(160.dp)
                         )
                     }
-                    IconButton(
-                        onClick = {
-                            val link = FirebaseConfigHelper.appLinkFor(app.id)
-                            val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(Intent.EXTRA_TEXT, "${app.displayTitle(isArabic)} — NAJM STORE\n$link")
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(164.dp)
+                            .background(
+                                androidx.compose.ui.graphics.Brush.verticalGradient(
+                                    listOf(ObsidianBlack.copy(alpha = 0.35f), ObsidianBlack)
+                                )
+                            )
+                    )
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = ObsidianBlack.copy(alpha = 0.65f),
+                            border = BorderStroke(1.dp, HairlineBorderBright)
+                        ) {
+                            IconButton(onClick = onBack, modifier = Modifier.testTag("details_back_btn")) {
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = PlatinumWhite)
                             }
-                            context.startActivity(Intent.createChooser(sendIntent, strings.shareLink))
-                        },
-                        modifier = Modifier.testTag("details_share_btn")
-                    ) {
-                        Icon(Icons.Filled.Share, contentDescription = strings.shareLink, tint = NeonCyan)
-                    }
-                    IconButton(
-                        onClick = {
-                            if (currentUid == null) onRequireSignIn()
-                            else showReportDialog = "app" to app.id
-                        },
-                        modifier = Modifier.testTag("details_report_btn")
-                    ) {
-                        Icon(Icons.Filled.Flag, contentDescription = "Report App", tint = MetallicMuted)
+                        }
+
+                        Surface(
+                            shape = CircleShape,
+                            color = ObsidianBlack.copy(alpha = 0.65f),
+                            border = BorderStroke(1.dp, HairlineBorderBright)
+                        ) {
+                            Row {
+                                IconButton(
+                                    onClick = {
+                                        if (currentUid == null) onRequireSignIn() else onToggleFavorite()
+                                    },
+                                    modifier = Modifier.testTag("details_favorite_btn")
+                                ) {
+                                    Icon(
+                                        imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                                        contentDescription = "Favorite",
+                                        tint = if (isFavorite) CrimsonAlert else PlatinumWhite
+                                    )
+                                }
+                                IconButton(
+                                    onClick = {
+                                        val link = FirebaseConfigHelper.appLinkFor(app.id)
+                                        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                                            type = "text/plain"
+                                            putExtra(Intent.EXTRA_TEXT, "${app.displayTitle(isArabic)} — NAJM STORE\n$link")
+                                        }
+                                        context.startActivity(Intent.createChooser(sendIntent, strings.shareLink))
+                                    },
+                                    modifier = Modifier.testTag("details_share_btn")
+                                ) {
+                                    Icon(Icons.Filled.Share, contentDescription = strings.shareLink, tint = NeonCyan)
+                                }
+                                IconButton(
+                                    onClick = {
+                                        if (currentUid == null) onRequireSignIn()
+                                        else showReportDialog = "app" to app.id
+                                    },
+                                    modifier = Modifier.testTag("details_report_btn")
+                                ) {
+                                    Icon(Icons.Filled.Flag, contentDescription = "Report App", tint = MetallicMuted)
+                                }
+                            }
+                        }
                     }
                 }
             }
-        }
 
-        // Hero App Header
-        item {
-            Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    AppIconThumbnail(
-                        iconUrl = app.iconUrl,
-                        contentDescription = app.displayTitle(isArabic),
-                        size = 86.dp
-                    )
+            // Hero App Header
+            item {
+                Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        AppIconThumbnail(
+                            iconUrl = app.iconUrl,
+                            contentDescription = app.displayTitle(isArabic),
+                            size = 86.dp
+                        )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = app.displayTitle(isArabic),
@@ -628,6 +677,7 @@ fun AppDetailsScreen(
                 }
             }
         }
+    }
     }
 
     // Zoomable Screenshot Viewer Dialog

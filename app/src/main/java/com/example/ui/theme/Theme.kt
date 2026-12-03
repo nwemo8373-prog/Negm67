@@ -15,14 +15,14 @@ import com.example.i18n.NajmStrings
 
 private val NajmDarkColorScheme = darkColorScheme(
     primary = RoyalPurple,
-    onPrimary = Color.White,
+    onPrimary = PlatinumWhite,
     primaryContainer = RoyalPurpleDeep,
     onPrimaryContainer = RoyalPurpleGlow,
     secondary = NeonCyan,
     onSecondary = ObsidianBlack,
-    secondaryContainer = Color(0xFF0A2A3A),
+    secondaryContainer = Color(0xFF0A2433),
     onSecondaryContainer = NeonCyan,
-    tertiary = MetallicSilver,
+    tertiary = PlatinumWhite,
     onTertiary = ObsidianBlack,
     background = ObsidianBlack,
     onBackground = MetallicSilver,
@@ -30,7 +30,12 @@ private val NajmDarkColorScheme = darkColorScheme(
     onSurface = MetallicSilver,
     surfaceVariant = ObsidianElevated,
     onSurfaceVariant = MetallicMuted,
-    outline = MetallicBorder,
+    surfaceContainerLowest = ObsidianBlack,
+    surfaceContainerLow = ObsidianSurface,
+    surfaceContainer = ObsidianCardSurface,
+    surfaceContainerHigh = ObsidianElevated,
+    outline = HairlineBorderBright,
+    outlineVariant = HairlineBorder,
     error = CrimsonAlert,
     onError = Color.White
 )
@@ -39,7 +44,7 @@ val NajmShapes = Shapes(
     small = RoundedCornerShape(12.dp),
     medium = RoundedCornerShape(18.dp),
     large = RoundedCornerShape(24.dp),
-    extraLarge = RoundedCornerShape(32.dp)
+    extraLarge = RoundedCornerShape(30.dp)
 )
 
 @Composable

@@ -15,6 +15,7 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.Co
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
+import com.google.firebase.auth.UserProfileChangeRequest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.awaitClose
@@ -139,6 +140,124 @@ object AuthManager {
                 Log.e(TAG, "Google Sign-In failed", e)
                 onAuthError(e.localizedMessage ?: "Google Sign-In failed")
             }
+        }
+    }
+
+    fun signInWithEmail(
+        auth: FirebaseAuth?,
+        email: String,
+        password: String,
+        scope: CoroutineScope,
+        onSuccess: (FirebaseUser) -> Unit,
+        onError: (String) -> Unit
+    ) {
+        if (auth == null) {
+            onError("Firebase Auth is not initialized")
+            return
+        }
+        scope.launch {
+            try {
+                val res = auth.signInWithEmailAndPassword(email.trim(), password).await()
+                val user = res.user
+                if (user != null) onSuccess(user) else onError("Authentication failed")
+            } catch (e: Exception) {
+                Log.e(TAG, "Email sign-in failed", e)
+                onError(e.localizedMessage ?: "Sign-in failed")
+            }
+        }
+    }
+
+    fun registerWithEmail(
+        auth: FirebaseAuth?,
+        displayName: String,
+        email: String,
+        password: String,
+        scope: CoroutineScope,
+        onSuccess: (FirebaseUser) -> Unit,
+        onError: (String) -> Unit
+    ) {
+        if (auth == null) {
+            onError("Firebase Auth is not initialized")
+            return
+        }
+        scope.launch {
+            try {
+                val res = auth.createUserWithEmailAndPassword(email.trim(), password).await()
+                val user = res.user
+                if (user != null) {
+                    if (displayName.isNotBlank()) {
+                        val updateReq = UserProfileChangeRequest.Builder()
+                            .setDisplayName(displayName.trim())
+                            .build()
+                        runCatching { user.updateProfile(updateReq).await() }
+                    }
+                    runCatching { user.sendEmailVerification().await() }
+                    onSuccess(user)
+                } else {
+                    onError("Account creation failed")
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Email registration failed", e)
+                onError(e.localizedMessage ?: "Registration failed")
+            }
+        }
+    }
+
+    fun sendPasswordReset(
+        auth: FirebaseAuth?,
+        email: String,
+        scope: CoroutineScope,
+        onSuccess: () -> Unit,
+        onError: (String) -> Unit
+    ) {
+        if (auth == null) {
+            onError("Firebase Auth is not initialized")
+            return
+        }
+        scope.launch {
+            try {
+                auth.sendPasswordResetEmail(email.trim()).await()
+                onSuccess()
+            } catch (e: Exception) {
+                onError(e.localizedMessage ?: "Password reset failed")
+            }
+        }
+    }
+
+    fun sendVerificationEmail(
+        auth: FirebaseAuth?,
+        scope: CoroutineScope,
+        onSuccess: () -> Unit,
+        onError: (String) -> Unit
+    ) {
+        val user = auth?.currentUser
+        if (user == null) {
+            onError("Not signed in")
+            return
+        }
+        scope.launch {
+            try {
+                user.sendEmailVerification().await()
+                onSuccess()
+            } catch (e: Exception) {
+                onError(e.localizedMessage ?: "Failed to send verification email")
+            }
+        }
+    }
+
+    fun reloadUser(
+        auth: FirebaseAuth?,
+        scope: CoroutineScope,
+        onComplete: (FirebaseUser?) -> Unit
+    ) {
+        val user = auth?.currentUser
+        if (user == null) {
+            onComplete(null)
+            return
+        }
+        scope.launch {
+            runCatching { user.reload().await() }
+            onComplete(auth.currentUser)
         }
     }
 

@@ -11,12 +11,26 @@ object FirebaseConfigHelper {
     const val OWNER_EMAIL = "tiknegm@gmail.com"
     const val OFFICIAL_WEB_BASE_URL = "https://gen-lang-client-0776019211.web.app"
 
-    fun appLinkFor(appId: String): String = "$OFFICIAL_WEB_BASE_BASE_SAFE/app/$appId"
-    private const val OFFICIAL_WEB_BASE_BASE_SAFE = OFFICIAL_WEB_BASE_URL
+    fun appLinkFor(appId: String): String = "$OFFICIAL_WEB_BASE_URL/app/$appId"
+
+    @SuppressLint("DiscouragedApi")
+    fun ensureInitialized(context: Context): Boolean {
+        val appCtx = context.applicationContext
+        return try {
+            if (FirebaseApp.getApps(appCtx).isNotEmpty()) return true
+            val googleAppIdRes = appCtx.resources.getIdentifier("google_app_id", "string", appCtx.packageName)
+            if (googleAppIdRes == 0) return false
+            val appId = runCatching { appCtx.getString(googleAppIdRes) }.getOrNull()
+            if (appId.isNullOrBlank()) return false
+            FirebaseApp.initializeApp(appCtx) != null || FirebaseApp.getApps(appCtx).isNotEmpty()
+        } catch (_: Exception) {
+            false
+        }
+    }
 
     fun isFirebaseInitialized(context: Context): Boolean {
         return try {
-            FirebaseApp.getApps(context.applicationContext).isNotEmpty()
+            FirebaseApp.getApps(context.applicationContext).isNotEmpty() || ensureInitialized(context)
         } catch (_: Exception) {
             false
         }
@@ -34,6 +48,16 @@ object FirebaseConfigHelper {
         return runCatching { appCtx.getString(resId) }
             .getOrNull()
             ?.takeIf { it.isNotBlank() && !it.startsWith("REPLACE") }
+    }
+
+    @SuppressLint("DiscouragedApi")
+    fun getProjectId(context: Context): String? {
+        val appCtx = context.applicationContext
+        val resId = appCtx.resources.getIdentifier("project_id", "string", appCtx.packageName)
+        if (resId == 0) return null
+        return runCatching { appCtx.getString(resId) }
+            .getOrNull()
+            ?.takeIf { it.isNotBlank() }
     }
 
     @SuppressLint("DiscouragedApi")

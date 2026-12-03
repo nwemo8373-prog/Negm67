@@ -65,6 +65,7 @@ import com.example.data.model.StoreApp
 import com.example.data.model.StoreCategory
 import com.example.i18n.LocalNajmStrings
 import com.example.ui.components.GlassCard
+import com.example.ui.components.NajmAuroraBackground
 import com.example.ui.components.NajmGlowButton
 import com.example.ui.components.formatFileSize
 import com.example.ui.theme.AmberGold
@@ -205,14 +206,14 @@ fun PublishAppScreen(
         )
     }
 
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(ObsidianBlack)
-            .testTag("publish_app_screen"),
-        contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 110.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
+    NajmAuroraBackground {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .testTag("publish_app_screen"),
+            contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 116.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { onClearInspection(); onBack() }) {
@@ -501,6 +502,7 @@ fun PublishAppScreen(
                     .testTag("publish_submit_btn")
             )
         }
+    }
     }
 
     if (showPreviewDialog) {

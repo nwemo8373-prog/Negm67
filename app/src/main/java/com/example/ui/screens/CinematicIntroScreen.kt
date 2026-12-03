@@ -3,14 +3,23 @@ package com.example.ui.screens
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -22,7 +31,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,6 +46,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -48,10 +57,13 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.i18n.LocalNajmStrings
 import com.example.ui.theme.CinzelDisplayFont
+import com.example.ui.theme.HairlineBorderBright
 import com.example.ui.theme.MetallicMuted
 import com.example.ui.theme.MetallicSilver
 import com.example.ui.theme.NeonCyan
 import com.example.ui.theme.ObsidianBlack
+import com.example.ui.theme.ObsidianElevated
+import com.example.ui.theme.PlatinumWhite
 import com.example.ui.theme.RoyalPurple
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -61,25 +73,29 @@ fun CinematicIntroScreen(
     onFinished: () -> Unit
 ) {
     val strings = LocalNajmStrings.current
-    val starScale = remember { Animatable(0.15f) }
+    val starScale = remember { Animatable(0.25f) }
     val starAlpha = remember { Animatable(0f) }
     val waveProgress = remember { Animatable(0f) }
     var showTitle by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) {
-        // 1. Star emerges from pure darkness
-        launch {
-            starAlpha.animateTo(1f, tween(380, easing = FastOutSlowInEasing))
-        }
-        starScale.animateTo(1.08f, tween(520, easing = FastOutSlowInEasing))
-        starScale.animateTo(1f, tween(200))
+    val infiniteTransition = rememberInfiniteTransition(label = "orbit")
+    val orbitAngle by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(6000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "orbitAngle"
+    )
 
-        // 2. Expanding light wave around 3D star crest
-        launch {
-            waveProgress.animateTo(1f, tween(780, easing = FastOutSlowInEasing))
-        }
-        delay(220)
-        // 3. Metallic NAJM STORE title reveal
+    LaunchedEffect(Unit) {
+        launch { starAlpha.animateTo(1f, tween(340, easing = FastOutSlowInEasing)) }
+        starScale.animateTo(1.06f, tween(460, easing = FastOutSlowInEasing))
+        starScale.animateTo(1f, tween(180))
+
+        launch { waveProgress.animateTo(1f, tween(760, easing = FastOutSlowInEasing)) }
+        delay(180)
         showTitle = true
         delay(1050)
         onFinished()
@@ -92,47 +108,70 @@ fun CinematicIntroScreen(
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
-        // Skip button always reachable
-        TextButton(
-            onClick = onFinished,
+        // Precision orbital arcs + expanding cyan-violet wave
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val center = Offset(size.width / 2f, size.height * 0.43f)
+            val wp = waveProgress.value
+
+            // Ambient backdrop nebula
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        RoyalPurple.copy(alpha = 0.22f * starAlpha.value),
+                        NeonCyan.copy(alpha = 0.08f * starAlpha.value),
+                        Color.Transparent
+                    ),
+                    center = center,
+                    radius = size.minDimension * 0.56f
+                ),
+                radius = size.minDimension * 0.56f,
+                center = center
+            )
+
+            // Rotating precision dashed orbit rings
+            val ringRadius = 112.dp.toPx()
+            rotate(degrees = orbitAngle, pivot = center) {
+                drawArc(
+                    brush = Brush.sweepGradient(
+                        listOf(Color.Transparent, NeonCyan.copy(alpha = 0.55f), Color.Transparent, RoyalPurple.copy(alpha = 0.55f))
+                    ),
+                    startAngle = 0f,
+                    sweepAngle = 260f,
+                    useCenter = false,
+                    topLeft = Offset(center.x - ringRadius, center.y - ringRadius),
+                    size = androidx.compose.ui.geometry.Size(ringRadius * 2, ringRadius * 2),
+                    style = Stroke(width = 1.6.dp.toPx())
+                )
+            }
+
+            if (wp > 0f) {
+                val maxR = size.minDimension * 0.68f
+                drawCircle(
+                    color = NeonCyan.copy(alpha = (1f - wp) * 0.55f),
+                    radius = maxR * wp,
+                    center = center,
+                    style = Stroke(width = 3.dp.toPx() * (1f - wp) + 0.8f)
+                )
+            }
+        }
+
+        // Sleek Pill Skip Button
+        Surface(
+            shape = CircleShape,
+            color = ObsidianElevated.copy(alpha = 0.82f),
+            border = BorderStroke(1.dp, HairlineBorderBright),
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .padding(16.dp)
+                .clickable(onClick = onFinished)
                 .testTag("skip_intro_button")
         ) {
             Text(
                 text = strings.skipIntro,
                 style = MaterialTheme.typography.labelLarge,
-                color = MetallicMuted
+                color = MetallicSilver,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp)
             )
-        }
-
-        // Expanding light wave + cosmic aura
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val center = Offset(size.width / 2f, size.height * 0.45f)
-            val wp = waveProgress.value
-            if (wp > 0f) {
-                val maxR = size.minDimension * 0.65f
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            RoyalPurple.copy(alpha = (1f - wp) * 0.35f),
-                            NeonCyan.copy(alpha = (1f - wp) * 0.25f),
-                            Color.Transparent
-                        ),
-                        center = center,
-                        radius = maxR * wp + 1f
-                    ),
-                    radius = maxR * wp,
-                    center = center
-                )
-                drawCircle(
-                    color = NeonCyan.copy(alpha = (1f - wp) * 0.65f),
-                    radius = maxR * wp,
-                    center = center,
-                    style = Stroke(width = 4f * (1f - wp) + 1f)
-                )
-            }
         }
 
         Column(
@@ -144,12 +183,13 @@ fun CinematicIntroScreen(
         ) {
             Surface(
                 modifier = Modifier
-                    .size(150.dp)
+                    .size(164.dp)
                     .scale(starScale.value)
                     .alpha(starAlpha.value),
                 shape = CircleShape,
                 color = ObsidianBlack,
-                shadowElevation = 24.dp
+                border = BorderStroke(1.dp, HairlineBorderBright),
+                shadowElevation = 28.dp
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.ic_najm_foreground),
@@ -161,11 +201,11 @@ fun CinematicIntroScreen(
                 )
             }
 
-            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.height(32.dp))
 
             AnimatedVisibility(
                 visible = showTitle,
-                enter = fadeIn(tween(450))
+                enter = fadeIn(tween(420)) + slideInVertically(tween(420)) { 24 }
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
@@ -173,18 +213,41 @@ fun CinematicIntroScreen(
                         style = TextStyle(
                             fontFamily = CinzelDisplayFont,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 32.sp,
-                            letterSpacing = 4.sp,
+                            fontSize = 33.sp,
+                            letterSpacing = 5.sp,
                             brush = Brush.horizontalGradient(
-                                listOf(MetallicSilver, NeonCyan, RoyalPurple, MetallicSilver)
+                                listOf(PlatinumWhite, NeonCyan, RoyalPurple, PlatinumWhite)
                             )
                         )
                     )
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "متجر نجم",
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = PlatinumWhite
+                        )
+                        Surface(
+                            shape = CircleShape,
+                            color = RoyalPurple.copy(alpha = 0.25f),
+                            border = BorderStroke(1.dp, NeonCyan.copy(alpha = 0.4f))
+                        ) {
+                            Text(
+                                text = "2.0",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = NeonCyan,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        text = "متجر نجم",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = MetallicSilver
+                        text = if (strings.isArabic) "منصة التطبيقات الموثّقة" else "Verified Next-Gen App Marketplace",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MetallicMuted
                     )
                 }
             }
