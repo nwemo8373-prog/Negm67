@@ -1,12 +1,13 @@
 :root {
-  --obsidian: #06060c;
-  --surface: #0d0d18;
-  --elevated: #141426;
+  --obsidian: #030207;
+  --surface: #0b0b17;
+  --elevated: #141428;
   --purple: #7c3aed;
   --cyan: #00e5ff;
   --silver: #e2e8f0;
   --muted: #94a3b8;
   --emerald: #10b981;
+  --amber: #f59e0b;
   --border: rgba(255, 255, 255, 0.12);
 }
 
@@ -17,13 +18,13 @@
 }
 
 body {
-  background: radial-gradient(circle at 20% 0%, rgba(124, 58, 237, 0.16), transparent 45%),
-    radial-gradient(circle at 80% 10%, rgba(0, 229, 255, 0.1), transparent 40%),
+  background: radial-gradient(circle at 18% 0%, rgba(124, 58, 237, 0.22), transparent 44%),
+    radial-gradient(circle at 84% 12%, rgba(0, 229, 255, 0.14), transparent 40%),
     var(--obsidian);
   color: var(--silver);
   font-family: 'Cairo', 'Space Grotesk', system-ui, sans-serif;
   min-height: 100vh;
-  line-height: 1.6;
+  line-height: 1.65;
 }
 
 a {
@@ -41,8 +42,8 @@ a {
   position: sticky;
   top: 0;
   z-index: 40;
-  backdrop-filter: blur(16px);
-  background: rgba(6, 6, 12, 0.82);
+  backdrop-filter: blur(18px);
+  background: rgba(3, 2, 7, 0.86);
   border-bottom: 1px solid var(--border);
 }
 
@@ -64,30 +65,28 @@ a {
 }
 
 .star-crest {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  background: linear-gradient(135deg, var(--purple), var(--cyan));
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: radial-gradient(circle at 30% 30%, rgba(124, 58, 237, 0.4), rgba(11, 11, 23, 0.96));
+  border: 1px solid rgba(0, 229, 255, 0.36);
   display: grid;
   place-items: center;
-  font-family: 'Cinzel', serif;
-  font-weight: 700;
-  color: white;
-  box-shadow: 0 0 24px rgba(124, 58, 237, 0.45);
+  box-shadow: 0 0 26px rgba(124, 58, 237, 0.42);
 }
 
 .brand-title {
   font-family: 'Cinzel', 'Cairo', serif;
   font-weight: 700;
   letter-spacing: 1px;
-  font-size: 1.1rem;
+  font-size: 1.12rem;
   color: #fff;
 }
 
 .nav-links {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
   flex-wrap: wrap;
 }
 
@@ -103,8 +102,8 @@ a {
 .nav-pill:hover,
 .nav-pill.active {
   color: #fff;
-  background: rgba(124, 58, 237, 0.22);
-  border-color: rgba(0, 229, 255, 0.35);
+  background: rgba(124, 58, 237, 0.26);
+  border-color: rgba(0, 229, 255, 0.42);
 }
 
 .lang-btn {
@@ -121,18 +120,36 @@ a {
 .hero {
   margin-top: 26px;
   padding: 36px;
-  border-radius: 26px;
-  background: linear-gradient(135deg, rgba(124, 58, 237, 0.24), rgba(13, 13, 24, 0.95) 60%, rgba(0, 229, 255, 0.14));
-  border: 1px solid rgba(0, 229, 255, 0.28);
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+  border-radius: 28px;
+  background: linear-gradient(135deg, rgba(124, 58, 237, 0.28), rgba(11, 11, 23, 0.96) 58%, rgba(0, 229, 255, 0.16));
+  border: 1px solid rgba(0, 229, 255, 0.32);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.62);
   display: grid;
   gap: 18px;
 }
 
 .hero h1 {
-  font-size: clamp(1.7rem, 3.2vw, 2.7rem);
+  font-size: clamp(1.75rem, 3.2vw, 2.75rem);
   color: #fff;
   line-height: 1.25;
+}
+
+.hero-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.metric-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(20, 20, 40, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--silver);
+  font-size: 0.85rem;
 }
 
 .hero-actions {
@@ -153,7 +170,7 @@ a {
   font-weight: 700;
   cursor: pointer;
   font-family: inherit;
-  box-shadow: 0 8px 24px rgba(124, 58, 237, 0.4);
+  box-shadow: 0 8px 24px rgba(124, 58, 237, 0.42);
 }
 
 .btn-secondary {
@@ -163,7 +180,7 @@ a {
   padding: 12px 22px;
   border-radius: 14px;
   border: 1px solid var(--cyan);
-  background: rgba(0, 229, 255, 0.08);
+  background: rgba(0, 229, 255, 0.09);
   color: var(--cyan);
   font-weight: 700;
   cursor: pointer;
@@ -214,24 +231,32 @@ a {
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
   gap: 18px;
 }
 
+.guide-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+  margin-top: 32px;
+}
+
 .card {
-  background: rgba(19, 19, 32, 0.85);
+  background: rgba(14, 14, 28, 0.88);
   border: 1px solid var(--border);
   border-radius: 20px;
   padding: 18px;
   display: flex;
   flex-direction: column;
   gap: 12px;
-  transition: transform 0.18s ease, border-color 0.18s ease;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
 .card:hover {
   transform: translateY(-3px);
   border-color: rgba(0, 229, 255, 0.45);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
 }
 
 .app-head {

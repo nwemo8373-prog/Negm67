@@ -97,14 +97,15 @@ jobs:
         run: |
           APK_PATH=$(find app/build/outputs/apk/debug -name "*.apk" | head -n 1)
           test -f "$APK_PATH"
-          ls -lh "$APK_PATH"
-          echo "apk_path=$APK_PATH" >> "$GITHUB_ENV"
+          cp "$APK_PATH" app/build/outputs/apk/debug/najm-store-latest.apk
+          ls -lh "$APK_PATH" app/build/outputs/apk/debug/najm-store-latest.apk
+          echo "apk_path=app/build/outputs/apk/debug/najm-store-latest.apk" >> "$GITHUB_ENV"
 
       - name: Upload Debug APK Artifact
         uses: actions/upload-artifact@v7
         with:
           name: najm-store-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: app/build/outputs/apk/debug/najm-store-latest.apk
 
       - name: Publish Debug APK to GitHub Releases
         if: github.event_name != 'pull_request'

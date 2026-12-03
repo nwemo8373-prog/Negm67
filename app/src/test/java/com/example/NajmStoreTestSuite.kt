@@ -119,26 +119,26 @@ class NajmStoreTestSuite {
             "https://gen-lang-client-0776019211.web.app/app/app_123",
             FirebaseConfigHelper.appLinkFor("app_123")
         )
+        assertEquals(
+            "https://nwemo8373-prog.github.io/#/app/app_123",
+            FirebaseConfigHelper.githubAppLinkFor("app_123")
+        )
         val intent = ApkDownloaderAndInstaller.createUnknownSourcesSettingsIntent(context)
         assertEquals("package:${context.packageName}", intent.dataString)
     }
 
     @Test
-    fun `firebase config helper reads identifiers dynamically without crashing`() {
+    fun `firebase config helper initializes live cloud options without google services json`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        // Must never throw even if FirebaseApp is uninitialized in test environment
-        val initialized = FirebaseConfigHelper.isFirebaseInitialized(context)
-        val firestore = FirebaseConfigHelper.getFirestoreOrNull(context)
-        val auth = FirebaseConfigHelper.getAuthOrNull(context)
-        val storage = FirebaseConfigHelper.getStorageOrNull(context)
-        val webClientId = FirebaseConfigHelper.getWebClientId(context)
-        if (!initialized) {
-            assertEquals(null, firestore)
-            assertEquals(null, auth)
-            assertEquals(null, storage)
-        }
-        // webClientId is null or a non-empty string read via getIdentifier
-        assertTrue(webClientId == null || webClientId.isNotBlank())
+        val initialized = FirebaseConfigHelper.ensureInitialized(context)
+        assertTrue(initialized)
+        assertTrue(FirebaseConfigHelper.isFirebaseInitialized(context))
+        assertTrue(FirebaseConfigHelper.isGoogleSignInConfigured(context))
+        assertTrue(FirebaseConfigHelper.getFirestoreOrNull(context) != null)
+        assertTrue(FirebaseConfigHelper.getAuthOrNull(context) != null)
+        assertTrue(FirebaseConfigHelper.getStorageOrNull(context) != null)
+        assertTrue(!FirebaseConfigHelper.getWebClientId(context).isNullOrBlank())
+        assertEquals("gen-lang-client-0776019211", FirebaseConfigHelper.getProjectId(context))
     }
 
     @Test
@@ -193,9 +193,42 @@ class NajmStoreTestSuite {
 
         composeRule.waitForIdle()
         composeRule.onNodeWithText("NAJM STORE").assertIsDisplayed()
+        composeRule.onNodeWithText("سحابة متصلة • مباشر").assertIsDisplayed()
         composeRule.onNodeWithTag("home_search_bar").assertIsDisplayed()
         composeRule.onNodeWithTag("home_hero_banner").assertIsDisplayed()
         composeRule.onNodeWithTag("home_quick_publish_btn").assertIsDisplayed()
+    }
+
+    @Test
+    fun `guest store home screen displays live cloud status and google sign in and create account actions`() {
+        composeRule.setContent {
+            NajmStoreTheme(languageCode = "ar") {
+                StoreHomeScreen(
+                    apps = emptyList(),
+                    categories = StoreCatalogRepository.defaultCategoriesFallback(),
+                    config = StoreConfig(),
+                    isFirebaseReady = true,
+                    firebaseProjectId = "gen-lang-client-0776019211",
+                    isSignedIn = false,
+                    effectiveRole = UserRole.USER,
+                    unreadNotificationsCount = 0,
+                    userPhotoUrl = null,
+                    onOpenSearch = {},
+                    onOpenApp = {},
+                    onOpenNotifications = {},
+                    onOpenProfile = {},
+                    onOpenPublishApp = {},
+                    onQuickGoogleAuth = {}
+                )
+            }
+        }
+
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("سحابة متصلة • مباشر").assertIsDisplayed()
+        composeRule.onNodeWithTag("store_home_list").performScrollToNode(hasTestTag("home_guest_google_card"))
+        composeRule.onNodeWithTag("home_guest_google_card").assertIsDisplayed()
+        composeRule.onNodeWithTag("home_google_signin_btn").assertIsDisplayed()
+        composeRule.onNodeWithTag("home_google_signup_btn").assertIsDisplayed()
     }
 
     @Test
@@ -276,11 +309,17 @@ class NajmStoreTestSuite {
                 )
             }
         }
+        composeRule.onNodeWithTag("google_sign_in_btn").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("google_create_account_btn").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("auth_tab_0").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("auth_tab_1").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("email_auth_submit_btn").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("profile_settings_screen").performScrollToNode(hasTestTag("commercial_account_card"))
         composeRule.onNodeWithTag("commercial_account_card").assertIsDisplayed()
+        composeRule.onNodeWithTag("profile_settings_screen").performScrollToNode(hasTestTag("settings_tutorial_video_card"))
+        composeRule.onNodeWithTag("settings_tutorial_video_card").assertIsDisplayed()
+        composeRule.onNodeWithTag("profile_settings_screen").performScrollToNode(hasTestTag("open_github_pages_site_btn"))
+        composeRule.onNodeWithTag("open_github_pages_site_btn").assertIsDisplayed()
     }
 
     @Test

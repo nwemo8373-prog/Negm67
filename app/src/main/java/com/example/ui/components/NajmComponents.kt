@@ -376,11 +376,11 @@ fun FirebaseStatusChip(
     onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    val accent = if (isReady) EmeraldVerified else AmberGold
+    val accent = if (isReady) EmeraldVerified else NeonCyan
     Surface(
         shape = CircleShape,
-        color = accent.copy(alpha = 0.12f),
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.35f)),
+        color = accent.copy(alpha = 0.14f),
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.42f)),
         modifier = modifier.then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
     ) {
         Row(
@@ -396,9 +396,9 @@ fun FirebaseStatusChip(
             )
             Text(
                 text = if (isReady) {
-                    if (isArabic) "سحابة متصلة" else "Cloud Live"
+                    if (isArabic) "سحابة متصلة • مباشر" else "Firebase Live"
                 } else {
-                    if (isArabic) "وضع محلي" else "Local Mode"
+                    if (isArabic) "مزامنة السحابة" else "Cloud Sync"
                 },
                 style = MaterialTheme.typography.labelMedium,
                 color = accent,

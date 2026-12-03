@@ -29,9 +29,11 @@ import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.Forum
+import androidx.compose.material.icons.filled.Login
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Shield
@@ -106,6 +108,7 @@ fun StoreHomeScreen(
     onOpenNotifications: () -> Unit,
     onOpenProfile: () -> Unit,
     onOpenPublishApp: () -> Unit,
+    onQuickGoogleAuth: ((Boolean) -> Unit)? = null,
     onInitializeCloudStore: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -142,7 +145,9 @@ fun StoreHomeScreen(
 
     NajmAuroraBackground(modifier = modifier) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .testTag("store_home_list"),
             contentPadding = PaddingValues(bottom = 116.dp)
         ) {
             // Editorial Top Header Bar
@@ -357,6 +362,108 @@ fun StoreHomeScreen(
                                         .clip(CircleShape)
                                         .background(if (selected) NeonCyan else HairlineBorderBright)
                                 )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Guest Quick Google Sign-In & Account Creation Strip
+            if (!isSignedIn) {
+                item {
+                    GlassCard(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp)
+                            .testTag("home_guest_google_card"),
+                        cornerRadius = 20.dp,
+                        glowAccent = NeonCyan
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Icon(Icons.Filled.VerifiedUser, null, tint = NeonCyan, modifier = Modifier.size(20.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = if (isArabic) "انضم إلى متجر نجم بحساب Google" else "Sign In or Create Account with Google",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = PlatinumWhite,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = if (isArabic) {
+                                            "مزامنة سحابية للتنزيلات والتقييمات والحساب التجاري"
+                                        } else {
+                                            "Sync downloads, reviews & publisher requests in real time"
+                                        },
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MetallicMuted
+                                    )
+                                }
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = RoyalPurple,
+                                    border = BorderStroke(1.dp, NeonCyan.copy(alpha = 0.5f)),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(48.dp)
+                                        .clickable {
+                                            if (onQuickGoogleAuth != null) onQuickGoogleAuth(false) else onOpenProfile()
+                                        }
+                                        .testTag("home_google_signin_btn")
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.Center
+                                    ) {
+                                        Icon(Icons.Filled.Login, null, tint = PlatinumWhite, modifier = Modifier.size(16.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(
+                                            text = if (isArabic) "دخول Google" else "Google Sign-In",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = PlatinumWhite,
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
+                                Surface(
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = ObsidianElevated,
+                                    border = BorderStroke(1.dp, NeonCyan.copy(alpha = 0.5f)),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(48.dp)
+                                        .clickable {
+                                            if (onQuickGoogleAuth != null) onQuickGoogleAuth(true) else onOpenProfile()
+                                        }
+                                        .testTag("home_google_signup_btn")
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.Center
+                                    ) {
+                                        Icon(Icons.Filled.PersonAdd, null, tint = NeonCyan, modifier = Modifier.size(16.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(
+                                            text = if (isArabic) "حساب جديد" else "Create Account",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = NeonCyan,
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -740,13 +847,25 @@ private fun FeaturedSlideBanner(
 
 @Composable
 private fun SectionHeader(title: String) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.titleLarge,
-        color = PlatinumWhite,
-        fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 10.dp)
-    )
+    Row(
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .width(4.dp)
+                .height(20.dp)
+                .clip(CircleShape)
+                .background(Brush.verticalGradient(listOf(NeonCyan, RoyalPurple)))
+        )
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleLarge,
+            color = PlatinumWhite,
+            fontWeight = FontWeight.Bold
+        )
+    }
 }
 
 @Composable

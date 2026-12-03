@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, Route, Routes, useLocation, useParams } from 'react-router-dom';
-import { Download, ExternalLink, Search, ShieldCheck, Smartphone, Star } from 'lucide-react';
+import { CheckCircle2, Cloud, Download, ExternalLink, ShieldCheck, Smartphone, Star } from 'lucide-react';
 import {
   fetchAppById,
   fetchAppReviews,
@@ -17,6 +17,37 @@ function formatBytes(bytes: number): string {
   if (!bytes || bytes <= 0) return '—';
   const mb = bytes / (1024 * 1024);
   return mb >= 1 ? `${mb.toFixed(1)} MB` : `${Math.round(bytes / 1024)} KB`;
+}
+
+function resolveGithubRepo(): string | null {
+  const fromEnv = import.meta.env.VITE_GITHUB_REPO as string | undefined;
+  if (fromEnv && fromEnv.includes('/')) return fromEnv;
+  if (typeof window !== 'undefined' && window.location.hostname.endsWith('.github.io')) {
+    const owner = window.location.hostname.split('.')[0];
+    const parts = window.location.pathname.split('/').filter(Boolean);
+    if (owner && parts.length > 0) return `${owner}/${parts[0]}`;
+  }
+  return null;
+}
+
+function NajmStarSvg({ size = 26 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="najmPrism" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#F8FAFC" />
+          <stop offset="50%" stopColor="#7C3AED" />
+          <stop offset="100%" stopColor="#00E5FF" />
+        </linearGradient>
+      </defs>
+      <polygon
+        points="32,4 40,24 60,32 40,40 32,60 24,40 4,32 24,24"
+        fill="url(#najmPrism)"
+        stroke="#00E5FF"
+        strokeWidth="2.4"
+      />
+    </svg>
+  );
 }
 
 export default function App() {
@@ -48,11 +79,13 @@ export default function App() {
       <header className="topbar">
         <div className="topbar-inner">
           <Link to="/" className="brand">
-            <div className="star-crest">★</div>
+            <div className="star-crest">
+              <NajmStarSvg size={26} />
+            </div>
             <div>
               <div className="brand-title">NAJM STORE</div>
               <div style={{ fontSize: '0.78rem', color: '#00E5FF' }}>
-                {isAr ? 'متجر نجم للتطبيقات' : 'Official App Marketplace'}
+                {isAr ? 'متجر نجم للتطبيقات • سحابي مباشر' : 'Official Cloud App Marketplace'}
               </div>
             </div>
           </Link>
@@ -83,10 +116,57 @@ export default function App() {
           <Route path="/search" element={<SearchPage apps={apps} categories={categories} isAr={isAr} />} />
           <Route path="/app/:appId" element={<AppDetailPage cachedApps={apps} isAr={isAr} />} />
           <Route path="/download-store" element={<DownloadStorePage config={config} isAr={isAr} />} />
-          <Route path="/about" element={<StaticInfoPage title={isAr ? 'عن متجر نجم' : 'About NAJM STORE'} body={config.aboutText || (isAr ? 'متجر نجم منصة متكاملة لتوزيع تطبيقات Android بتوقيع رقمي موثّق وبصمة SHA-256.' : 'NAJM STORE is a dedicated Android app distribution platform with SHA-256 package verification.')} />} />
-          <Route path="/privacy" element={<StaticInfoPage title={isAr ? 'سياسة الخصوصية' : 'Privacy Policy'} body={config.privacyText || (isAr ? 'نحترم خصوصيتك ولا نطلب صلاحيات وصول شاملة للملفات؛ تتم معالجة الحسابات بأمان عبر Firebase.' : 'NAJM STORE protects user data via Firebase Authentication and strict Firestore security rules.')} />} />
-          <Route path="/terms" element={<StaticInfoPage title={isAr ? 'شروط الاستخدام' : 'Terms of Use'} body={config.termsText || (isAr ? 'يُحظر نشر تطبيقات خبيثة أو منتحلة، وتخضع طلبات الحسابات التجارية لمراجعة المالك.' : 'Commercial publishers are verified by the store owner. Malicious packages are strictly prohibited.')} />} />
-          <Route path="/support" element={<StaticInfoPage title={isAr ? 'الدعم الفني' : 'Support'} body={`${isAr ? 'للتواصل مع إدارة متجر نجم:' : 'Contact NAJM STORE Support:'} ${config.supportEmail || 'tiknegm@gmail.com'}`} />} />
+          <Route
+            path="/about"
+            element={
+              <StaticInfoPage
+                title={isAr ? 'عن متجر نجم' : 'About NAJM STORE'}
+                body={
+                  config.aboutText ||
+                  (isAr
+                    ? 'متجر نجم منصة متكاملة لتوزيع تطبيقات Android بتوقيع رقمي موثّق وبصمة SHA-256 ومزامنة فورية عبر Firebase.'
+                    : 'NAJM STORE is a dedicated Android app distribution platform with SHA-256 package verification and real-time Firebase sync.')
+                }
+              />
+            }
+          />
+          <Route
+            path="/privacy"
+            element={
+              <StaticInfoPage
+                title={isAr ? 'سياسة الخصوصية' : 'Privacy Policy'}
+                body={
+                  config.privacyText ||
+                  (isAr
+                    ? 'نحترم خصوصيتك ولا نطلب صلاحيات وصول شاملة للملفات؛ تتم معالجة الحسابات بأمان عبر Firebase.'
+                    : 'NAJM STORE protects user data via Firebase Authentication and strict Firestore security rules.')
+                }
+              />
+            }
+          />
+          <Route
+            path="/terms"
+            element={
+              <StaticInfoPage
+                title={isAr ? 'شروط الاستخدام' : 'Terms of Use'}
+                body={
+                  config.termsText ||
+                  (isAr
+                    ? 'يُحظر نشر تطبيقات خبيثة أو منتحلة، وتخضع طلبات الحسابات التجارية لمراجعة المالك.'
+                    : 'Commercial publishers are verified by the store owner. Malicious packages are strictly prohibited.')
+                }
+              />
+            }
+          />
+          <Route
+            path="/support"
+            element={
+              <StaticInfoPage
+                title={isAr ? 'الدعم الفني' : 'Support'}
+                body={`${isAr ? 'للتواصل مع إدارة متجر نجم:' : 'Contact NAJM STORE Support:'} ${config.supportEmail || 'tiknegm@gmail.com'}`}
+              />
+            }
+          />
         </Routes>
       </main>
 
@@ -135,11 +215,23 @@ function HomePage({
             ? config.heroTitleAr || 'متجر نجم — الجيل الجديد لتطبيقات الأندرويد'
             : config.heroTitleEn || 'NAJM STORE — Next-Generation Android Marketplace'}
         </h1>
-        <p style={{ color: '#94A3B8', maxWidth: 720 }}>
+        <p style={{ color: '#CBD5E1', maxWidth: 740 }}>
           {isAr
             ? config.heroSubtitleAr || 'تصفح أحدث التطبيقات العربية والعالمية، حمّل ملفات APK مباشرة أو افتح أي تطبيق داخل تطبيق متجر نجم المثبّت على هاتفك.'
             : config.heroSubtitleEn || 'Discover curated Android apps, inspect SHA-256 package signatures, download APKs directly, or open inside the native NAJM STORE Android app.'}
         </p>
+
+        <div className="hero-metrics">
+          <div className="metric-pill">
+            <Cloud size={15} color="#10B981" />
+            <span>{isAr ? 'متصل بـ Firebase السحابي' : 'Live Firebase Cloud'}</span>
+          </div>
+          <div className="metric-pill">
+            <CheckCircle2 size={15} color="#00E5FF" />
+            <span>{isAr ? `${apps.length} تطبيق منشور` : `${apps.length} Published Apps`}</span>
+          </div>
+        </div>
+
         <div className="hero-actions">
           <Link to="/download-store" className="btn-primary">
             <Smartphone size={18} />
@@ -147,7 +239,7 @@ function HomePage({
           </Link>
           <a href="najmstore://app/__home__" className="btn-secondary">
             <ExternalLink size={18} />
-            {isAr ? 'فتح في التطبيق' : 'Open in Native App'}
+            {isAr ? 'فتح في التطبيق المثبّت' : 'Open in Native App'}
           </a>
         </div>
       </section>
@@ -168,7 +260,7 @@ function HomePage({
       </div>
 
       {loading ? (
-        <p style={{ color: '#94A3B8', padding: '40px 0' }}>{isAr ? 'جاري تحميل الكتالوج...' : 'Loading store catalog...'}</p>
+        <p style={{ color: '#94A3B8', padding: '40px 0' }}>{isAr ? 'جاري تحميل الكتالوج السحابي...' : 'Loading live cloud catalog...'}</p>
       ) : visibleApps.length === 0 ? (
         <div className="card" style={{ padding: 32, textAlign: 'center' }}>
           <h3>{isAr ? 'لا توجد تطبيقات منشورة في هذا القسم حالياً' : 'No published apps in this category yet'}</h3>
@@ -183,6 +275,33 @@ function HomePage({
           ))}
         </div>
       )}
+
+      <section className="guide-grid">
+        <div className="card">
+          <div style={{ color: '#00E5FF', fontWeight: 700 }}>01 • {isAr ? 'حساب Google السحابي' : 'Google Cloud Auth'}</div>
+          <p style={{ color: '#94A3B8', fontSize: '0.9rem' }}>
+            {isAr ? 'سجّل الدخول أو أنشئ حساباً جديداً عبر Google لمزامنة مفضلتك وتقييماتك فورياً.' : 'Sign in or create an account with Google for instant cloud sync.'}
+          </p>
+        </div>
+        <div className="card">
+          <div style={{ color: '#10B981', fontWeight: 700 }}>02 • {isAr ? 'تحقق SHA-256' : 'SHA-256 Verification'}</div>
+          <p style={{ color: '#94A3B8', fontSize: '0.9rem' }}>
+            {isAr ? 'كل حزمة APK تُفحص بصمتها وشهادة التوقيع الرقمي قبل التثبيت.' : 'Every APK package undergoes SHA-256 and certificate checks before install.'}
+          </p>
+        </div>
+        <div className="card">
+          <div style={{ color: '#F59E0B', fontWeight: 700 }}>03 • {isAr ? 'الحساب التجاري' : 'Commercial Publisher'}</div>
+          <p style={{ color: '#94A3B8', fontSize: '0.9rem' }}>
+            {isAr ? 'تقدّم بطلب التوثيق التجاري من الإعدادات لنشر تطبيقاتك وإصداراتك الجديدة.' : 'Apply inside Settings to unlock direct APK publishing.'}
+          </p>
+        </div>
+        <div className="card">
+          <div style={{ color: '#7C3AED', fontWeight: 700 }}>04 • {isAr ? 'ربط ثنائي بالويب والتطبيق' : 'Deep-Linked Web & App'}</div>
+          <p style={{ color: '#94A3B8', fontSize: '0.9rem' }}>
+            {isAr ? 'شارك روابط التطبيقات من الويب لتفتح مباشرة داخل تطبيق NAJM STORE.' : 'Share any app link to open straight inside the native Android client.'}
+          </p>
+        </div>
+      </section>
     </div>
   );
 }
@@ -241,8 +360,8 @@ function AppCard({ app, isAr }: { app: WebStoreApp; isAr: boolean }) {
         {app.iconUrl ? (
           <img className="app-icon" src={app.iconUrl} alt={app.titleEn} />
         ) : (
-          <div className="app-icon" style={{ display: 'grid', placeItems: 'center', color: '#00E5FF', fontWeight: 700 }}>
-            ★
+          <div className="app-icon" style={{ display: 'grid', placeItems: 'center' }}>
+            <NajmStarSvg size={32} />
           </div>
         )}
         <div style={{ minWidth: 0 }}>
@@ -287,7 +406,13 @@ function AppDetailPage({ cachedApps, isAr }: { cachedApps: WebStoreApp[]; isAr: 
     <div style={{ marginTop: 24, display: 'grid', gap: 20 }}>
       <div className="card" style={{ padding: 24 }}>
         <div className="app-head">
-          {app.iconUrl && <img className="app-icon" style={{ width: 88, height: 88 }} src={app.iconUrl} alt={app.titleEn} />}
+          {app.iconUrl ? (
+            <img className="app-icon" style={{ width: 88, height: 88 }} src={app.iconUrl} alt={app.titleEn} />
+          ) : (
+            <div className="app-icon" style={{ width: 88, height: 88, display: 'grid', placeItems: 'center' }}>
+              <NajmStarSvg size={44} />
+            </div>
+          )}
           <div>
             <h1 style={{ color: '#fff', fontSize: '1.8rem' }}>{isAr ? app.titleAr : app.titleEn}</h1>
             <div style={{ color: '#00E5FF', fontWeight: 600 }}>{app.developerName}</div>
@@ -351,27 +476,48 @@ function AppDetailPage({ cachedApps, isAr }: { cachedApps: WebStoreApp[]; isAr: 
 }
 
 function DownloadStorePage({ config, isAr }: { config: WebStoreConfig; isAr: boolean }) {
+  const repoSlug = resolveGithubRepo();
+  const githubDirectApkUrl = repoSlug
+    ? `https://github.com/${repoSlug}/releases/download/latest-debug/najm-store-latest.apk`
+    : 'https://github.com/nwemo8373-prog?tab=repositories';
+  const githubReleasesUrl = repoSlug ? `https://github.com/${repoSlug}/releases` : 'https://github.com/nwemo8373-prog?tab=repositories';
+  const primaryDownloadUrl = config.storeApkUrl || githubDirectApkUrl;
+
   return (
     <div className="card" style={{ marginTop: 28, padding: 28 }}>
-      <h1 style={{ color: '#fff' }}>{isAr ? 'تحميل تطبيق NAJM STORE الرسمي للاندرويد' : 'Download Official NAJM STORE APK'}</h1>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+        <div className="star-crest">
+          <NajmStarSvg size={28} />
+        </div>
+        <div>
+          <h1 style={{ color: '#fff', fontSize: '1.65rem' }}>
+            {isAr ? 'تحميل تطبيق NAJM STORE الرسمي للاندرويد' : 'Download Official NAJM STORE APK'}
+          </h1>
+          <div style={{ color: '#10B981', fontSize: '0.88rem' }}>
+            {isAr ? 'الإصدار 2.0.0 • متصل مباشرة بـ Firebase Cloud' : 'Version 2.0.0 • Direct Live Firebase Cloud'}
+          </div>
+        </div>
+      </div>
+
       <p style={{ color: '#94A3B8' }}>
         {isAr
-          ? 'احصل على تجربة المتجر الكاملة مع التحقق التلقائي من بصمة SHA-256، التنزيل والتثبيت المباشر، التقييمات، وطلب الحساب التجاري للناشرين.'
-          : 'Install the native Android client for instant APK verification, updates, notifications, and owner/commercial publishing tools.'}
+          ? 'احصل على تجربة المتجر الكاملة مع تسجيل الدخول وإنشاء الحساب عبر Google، التحقق من بصمة SHA-256، التنزيل والتثبيت المباشر، وفيديو الشرح داخل الإعدادات.'
+          : 'Install the native Android client for instant Google Sign-In, SHA-256 APK verification, rich notifications, commercial publishing, and interactive guide video.'}
       </p>
+
       <div className="hero-actions">
-        {config.storeApkUrl ? (
-          <a href={config.storeApkUrl} className="btn-primary">
-            <Download size={18} />
-            {isAr ? 'تحميل NAJM STORE APK' : 'Download APK'}
-          </a>
-        ) : (
-          <div style={{ color: '#00E5FF' }}>
-            {isAr
-              ? 'يرجى رفع نسخة المتجر عبر GitHub Releases أو تحديد storeApkUrl في إعدادات المتجر.'
-              : 'Build the signed APK via GitHub Actions Releases or set storeApkUrl in storeConfig.'}
-          </div>
-        )}
+        <a href={primaryDownloadUrl} target="_blank" rel="noreferrer" className="btn-primary">
+          <Download size={18} />
+          {isAr ? 'تحميل أحدث نسخة APK مباشرة' : 'Download Latest NAJM STORE APK'}
+        </a>
+        <a href={githubReleasesUrl} target="_blank" rel="noreferrer" className="btn-secondary">
+          <ExternalLink size={18} />
+          {isAr ? 'صفحة الإصدارات على GitHub' : 'View GitHub Releases'}
+        </a>
+        <a href="najmstore://app/__home__" className="btn-secondary">
+          <Smartphone size={18} />
+          {isAr ? 'فتح التطبيق المثبّت' : 'Open Installed App'}
+        </a>
       </div>
     </div>
   );

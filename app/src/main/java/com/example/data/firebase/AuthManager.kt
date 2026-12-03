@@ -13,8 +13,10 @@ import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.Companion.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
+import com.google.firebase.auth.OAuthProvider
 import com.google.firebase.auth.UserProfileChangeRequest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
@@ -47,7 +49,7 @@ object AuthManager {
         onAuthSuccess: (FirebaseUser) -> Unit,
         onUnauthenticated: () -> Unit
     ) {
-        if (auth == null || !FirebaseConfigHelper.isGoogleSignInConfigured(context)) {
+        if (auth == null || !FirebaseConfigHelper.isFirebaseInitialized(context)) {
             onUnauthenticated()
             return
         }
@@ -56,6 +58,31 @@ object AuthManager {
             onAuthSuccess(existing)
             return
         }
+
+        // Check for any pending Firebase OAuth redirect result first
+        val pendingTask = auth.pendingAuthResult
+        if (pendingTask != null) {
+            scope.launch {
+                val res = runCatching { pendingTask.await() }.getOrNull()
+                val pendingUser = res?.user
+                if (pendingUser != null) {
+                    onAuthSuccess(pendingUser)
+                    return@launch
+                }
+                trySilentCredentialManager(context, auth, scope, onAuthSuccess, onUnauthenticated)
+            }
+        } else {
+            trySilentCredentialManager(context, auth, scope, onAuthSuccess, onUnauthenticated)
+        }
+    }
+
+    private fun trySilentCredentialManager(
+        context: Context,
+        auth: FirebaseAuth,
+        scope: CoroutineScope,
+        onAuthSuccess: (FirebaseUser) -> Unit,
+        onUnauthenticated: () -> Unit
+    ) {
         val clientId = FirebaseConfigHelper.getWebClientId(context)
         if (clientId.isNullOrBlank()) {
             onUnauthenticated()
@@ -96,49 +123,117 @@ object AuthManager {
         activity: Activity,
         auth: FirebaseAuth?,
         scope: CoroutineScope,
+        createNewAccountPrompt: Boolean = false,
+        isArabic: Boolean = true,
         onAuthSuccess: (FirebaseUser) -> Unit,
         onAuthCancelled: () -> Unit,
         onAuthError: (String) -> Unit
     ) {
-        if (auth == null || !FirebaseConfigHelper.isFirebaseInitialized(activity)) {
-            onAuthError("Firebase is not initialized yet. Add google-services.json first.")
+        val resolvedAuth = auth ?: FirebaseConfigHelper.getAuthOrNull(activity)
+        if (resolvedAuth == null || !FirebaseConfigHelper.isFirebaseInitialized(activity)) {
+            onAuthError(
+                if (isArabic) "تعذر تهيئة خدمة المصادقة السحابية" else "Firebase Authentication is not initialized"
+            )
             return
         }
+
         val clientId = FirebaseConfigHelper.getWebClientId(activity)
-        if (clientId.isNullOrBlank()) {
-            onAuthError("Google Sign-In OAuth client ID is missing in configuration.")
-            return
-        }
         val credentialManager = CredentialManager.create(activity)
-        val signInOption = GetSignInWithGoogleOption.Builder(serverClientId = clientId).build()
-        val request = GetCredentialRequest.Builder()
-            .addCredentialOption(signInOption)
-            .build()
 
         scope.launch {
-            try {
-                val result = credentialManager.getCredential(activity, request)
-                val cred = result.credential
-                if (cred is CustomCredential && cred.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
-                    val token = GoogleIdTokenCredential.createFrom(cred.data).idToken
-                    val authResult = auth.signInWithCredential(
-                        GoogleAuthProvider.getCredential(token, null)
-                    ).await()
-                    val user = authResult.user
-                    if (user != null) {
-                        onAuthSuccess(user)
-                    } else {
-                        onAuthError("Google authentication returned no user")
+            // Tier 1: Credential Manager "Sign In With Google" button flow
+            if (!clientId.isNullOrBlank() && !createNewAccountPrompt) {
+                try {
+                    val signInOption = GetSignInWithGoogleOption.Builder(serverClientId = clientId).build()
+                    val request = GetCredentialRequest.Builder()
+                        .addCredentialOption(signInOption)
+                        .build()
+                    val result = credentialManager.getCredential(activity, request)
+                    val cred = result.credential
+                    if (cred is CustomCredential && cred.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
+                        val token = GoogleIdTokenCredential.createFrom(cred.data).idToken
+                        val authResult = resolvedAuth.signInWithCredential(
+                            GoogleAuthProvider.getCredential(token, null)
+                        ).await()
+                        val user = authResult.user
+                        if (user != null) {
+                            onAuthSuccess(user)
+                            return@launch
+                        }
                     }
-                } else {
-                    onAuthError("Unexpected credential type received")
+                } catch (e: GetCredentialCancellationException) {
+                    Log.w(TAG, "Google Sign-In cancelled at Tier 1: ${e.message}")
+                    onAuthCancelled()
+                    return@launch
+                } catch (e: Exception) {
+                    Log.w(TAG, "Tier 1 CredentialManager SiWG fallback triggered: ${e.message}")
                 }
-            } catch (e: GetCredentialCancellationException) {
-                Log.w(TAG, "Google Sign-In cancelled or dismissed: ${e.message}", e)
-                onAuthCancelled()
+            }
+
+            // Tier 2: Credential Manager GetGoogleIdOption (supports new & authorized Google accounts)
+            if (!clientId.isNullOrBlank()) {
+                try {
+                    val googleIdOption = GetGoogleIdOption.Builder()
+                        .setFilterByAuthorizedAccounts(false)
+                        .setServerClientId(clientId)
+                        .setAutoSelectEnabled(false)
+                        .build()
+                    val request = GetCredentialRequest.Builder()
+                        .addCredentialOption(googleIdOption)
+                        .build()
+                    val result = credentialManager.getCredential(activity, request)
+                    val cred = result.credential
+                    if (cred is CustomCredential && cred.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
+                        val token = GoogleIdTokenCredential.createFrom(cred.data).idToken
+                        val authResult = resolvedAuth.signInWithCredential(
+                            GoogleAuthProvider.getCredential(token, null)
+                        ).await()
+                        val user = authResult.user
+                        if (user != null) {
+                            onAuthSuccess(user)
+                            return@launch
+                        }
+                    }
+                } catch (e: GetCredentialCancellationException) {
+                    Log.w(TAG, "Google Sign-In cancelled at Tier 2: ${e.message}")
+                    onAuthCancelled()
+                    return@launch
+                } catch (e: Exception) {
+                    Log.w(TAG, "Tier 2 CredentialManager fallback to Firebase Web OAuth: ${e.message}")
+                }
+            }
+
+            // Tier 3: Official Firebase OAuthProvider ("google.com") Chrome Custom Tabs flow.
+            // Works universally across Android devices, custom ROMs, and GitHub APK builds without Play Services Credential quirks.
+            try {
+                val provider = OAuthProvider.newBuilder("google.com")
+                    .setScopes(listOf("email", "profile"))
+                    .addCustomParameter(
+                        "prompt",
+                        if (createNewAccountPrompt) "select_account consent" else "select_account"
+                    )
+                    .build()
+
+                val pending = resolvedAuth.pendingAuthResult
+                val authResult = if (pending != null) {
+                    pending.await()
+                } else {
+                    resolvedAuth.startActivityForSignInWithProvider(activity, provider).await()
+                }
+                val user = authResult.user
+                if (user != null) {
+                    onAuthSuccess(user)
+                } else {
+                    onAuthError(if (isArabic) "لم تُرجع مصادقة Google بيانات الحساب" else "Google authentication returned no user")
+                }
             } catch (e: Exception) {
-                Log.e(TAG, "Google Sign-In failed", e)
-                onAuthError(e.localizedMessage ?: "Google Sign-In failed")
+                val msg = e.message.orEmpty()
+                if (msg.contains("cancel", ignoreCase = true) || msg.contains("WEB_CONTEXT_CANCELED", ignoreCase = true)) {
+                    onAuthCancelled()
+                } else {
+                    Log.e(TAG, "Google OAuth fallback failed", e)
+                    onAuthError(formatAuthError(e, isArabic))
+                }
             }
         }
     }
@@ -148,21 +243,23 @@ object AuthManager {
         email: String,
         password: String,
         scope: CoroutineScope,
+        isArabic: Boolean = true,
         onSuccess: (FirebaseUser) -> Unit,
         onError: (String) -> Unit
     ) {
         if (auth == null) {
-            onError("Firebase Auth is not initialized")
+            onError(if (isArabic) "خدمة المصادقة غير مهيأة" else "Firebase Auth is not initialized")
             return
         }
         scope.launch {
             try {
                 val res = auth.signInWithEmailAndPassword(email.trim(), password).await()
                 val user = res.user
-                if (user != null) onSuccess(user) else onError("Authentication failed")
+                if (user != null) onSuccess(user)
+                else onError(if (isArabic) "فشل تسجيل الدخول" else "Authentication failed")
             } catch (e: Exception) {
                 Log.e(TAG, "Email sign-in failed", e)
-                onError(e.localizedMessage ?: "Sign-in failed")
+                onError(formatAuthError(e, isArabic))
             }
         }
     }
@@ -173,11 +270,12 @@ object AuthManager {
         email: String,
         password: String,
         scope: CoroutineScope,
+        isArabic: Boolean = true,
         onSuccess: (FirebaseUser) -> Unit,
         onError: (String) -> Unit
     ) {
         if (auth == null) {
-            onError("Firebase Auth is not initialized")
+            onError(if (isArabic) "خدمة المصادقة غير مهيأة" else "Firebase Auth is not initialized")
             return
         }
         scope.launch {
@@ -194,11 +292,11 @@ object AuthManager {
                     runCatching { user.sendEmailVerification().await() }
                     onSuccess(user)
                 } else {
-                    onError("Account creation failed")
+                    onError(if (isArabic) "تعذر إنشاء الحساب" else "Account creation failed")
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Email registration failed", e)
-                onError(e.localizedMessage ?: "Registration failed")
+                onError(formatAuthError(e, isArabic))
             }
         }
     }
@@ -207,11 +305,12 @@ object AuthManager {
         auth: FirebaseAuth?,
         email: String,
         scope: CoroutineScope,
+        isArabic: Boolean = true,
         onSuccess: () -> Unit,
         onError: (String) -> Unit
     ) {
         if (auth == null) {
-            onError("Firebase Auth is not initialized")
+            onError(if (isArabic) "خدمة المصادقة غير مهيأة" else "Firebase Auth is not initialized")
             return
         }
         scope.launch {
@@ -219,7 +318,7 @@ object AuthManager {
                 auth.sendPasswordResetEmail(email.trim()).await()
                 onSuccess()
             } catch (e: Exception) {
-                onError(e.localizedMessage ?: "Password reset failed")
+                onError(formatAuthError(e, isArabic))
             }
         }
     }
@@ -227,12 +326,13 @@ object AuthManager {
     fun sendVerificationEmail(
         auth: FirebaseAuth?,
         scope: CoroutineScope,
+        isArabic: Boolean = true,
         onSuccess: () -> Unit,
         onError: (String) -> Unit
     ) {
         val user = auth?.currentUser
         if (user == null) {
-            onError("Not signed in")
+            onError(if (isArabic) "يرجى تسجيل الدخول أولاً" else "Not signed in")
             return
         }
         scope.launch {
@@ -240,7 +340,7 @@ object AuthManager {
                 user.sendEmailVerification().await()
                 onSuccess()
             } catch (e: Exception) {
-                onError(e.localizedMessage ?: "Failed to send verification email")
+                onError(formatAuthError(e, isArabic))
             }
         }
     }
@@ -279,6 +379,24 @@ object AuthManager {
                     onComplete()
                 }
             }
+        }
+    }
+
+    private fun formatAuthError(error: Exception, isArabic: Boolean): String {
+        val code = (error as? FirebaseAuthException)?.errorCode.orEmpty()
+        return when (code) {
+            "ERROR_INVALID_EMAIL" -> if (isArabic) "صيغة البريد الإلكتروني غير صحيحة" else "Invalid email address format"
+            "ERROR_WRONG_PASSWORD", "ERROR_INVALID_CREDENTIAL" ->
+                if (isArabic) "البريد أو كلمة المرور غير صحيحة" else "Invalid email or password"
+            "ERROR_USER_NOT_FOUND" -> if (isArabic) "لا يوجد حساب مسجل بهذا البريد" else "No account found for this email"
+            "ERROR_EMAIL_ALREADY_IN_USE", "ERROR_ACCOUNT_EXISTS_WITH_DIFFERENT_CREDENTIAL" ->
+                if (isArabic) "هذا البريد مسجّل بالفعل — استخدم تسجيل الدخول" else "Account already exists; please sign in"
+            "ERROR_WEAK_PASSWORD" -> if (isArabic) "كلمة المرور ضعيفة (استخدم 6 أحرف على الأقل)" else "Password is too weak (6+ characters required)"
+            "ERROR_NETWORK_REQUEST_FAILED" ->
+                if (isArabic) "تحقق من اتصال الإنترنت ثم أعد المحاولة" else "Network error — please check your connection"
+            "ERROR_TOO_MANY_REQUESTS" ->
+                if (isArabic) "محاولات كثيرة متتالية؛ انتظر لحظات وحاول مجدداً" else "Too many requests; please wait a moment"
+            else -> error.localizedMessage ?: (if (isArabic) "تعذر إتمام المصادقة عبر Google" else "Authentication failed")
         }
     }
 }

@@ -265,20 +265,23 @@ class NajmStoreViewModel(
         )
     }
 
-    fun signInWithGoogle(activity: Activity) {
+    fun signInWithGoogle(activity: Activity, createNewAccount: Boolean = false) {
         _authLoading.value = true
+        val isArabic = languageCode.value == "ar"
         AuthManager.signInWithGoogleInteractive(
             activity = activity,
             auth = auth,
             scope = viewModelScope,
+            createNewAccountPrompt = createNewAccount,
+            isArabic = isArabic,
             onAuthSuccess = { user ->
                 viewModelScope.launch {
                     catalogRepo.ensureUserProfile(user)
                     _authLoading.value = false
                     _statusBanner.value = if (languageCode.value == "ar") {
-                        "مرحباً بك في متجر نجم، ${user.displayName ?: ""}"
+                        "مرحباً بك في متجر نجم، ${user.displayName ?: user.email ?: ""}"
                     } else {
-                        "Welcome to Najm Store, ${user.displayName ?: ""}"
+                        "Welcome to Najm Store, ${user.displayName ?: user.email ?: ""}"
                     }
                 }
             },
@@ -299,6 +302,7 @@ class NajmStoreViewModel(
             email = email,
             password = password,
             scope = viewModelScope,
+            isArabic = languageCode.value == "ar",
             onSuccess = { user ->
                 viewModelScope.launch {
                     catalogRepo.ensureUserProfile(user)
@@ -325,6 +329,7 @@ class NajmStoreViewModel(
             email = email,
             password = password,
             scope = viewModelScope,
+            isArabic = languageCode.value == "ar",
             onSuccess = { user ->
                 viewModelScope.launch {
                     catalogRepo.ensureUserProfile(user)
@@ -348,6 +353,7 @@ class NajmStoreViewModel(
             auth = auth,
             email = email,
             scope = viewModelScope,
+            isArabic = languageCode.value == "ar",
             onSuccess = {
                 _statusBanner.value = if (languageCode.value == "ar") {
                     "تم إرسال رابط استعادة كلمة المرور إلى بريدك"
@@ -363,6 +369,7 @@ class NajmStoreViewModel(
         AuthManager.sendVerificationEmail(
             auth = auth,
             scope = viewModelScope,
+            isArabic = languageCode.value == "ar",
             onSuccess = {
                 _statusBanner.value = if (languageCode.value == "ar") {
                     "تم إعادة إرسال رسالة تأكيد البريد الإلكتروني"

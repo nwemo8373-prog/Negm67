@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <resources>
     <string name="firestore_database_id" translatable="false">ai-studio-android-najmstor-ad69cbed-9e0f-4b19-8ea0-7d968dd13bde</string>
+    <string name="najm_firebase_project_id" translatable="false">gen-lang-client-0776019211</string>
+    <string name="najm_firebase_app_id" translatable="false">1:437507651388:android:0fda714561120476a99039</string>
+    <string name="najm_firebase_sender_id" translatable="false">437507651388</string>
+    <string name="najm_firebase_storage_bucket" translatable="false">gen-lang-client-0776019211.firebasestorage.app</string>
+    <string name="najm_firebase_web_client_id" translatable="false">437507651388-j1q3rdcf6msjpunj53s7k5dhl5fm4c50.apps.googleusercontent.com</string>
+    <string name="najm_firebase_api_key" translatable="false">AIzaSyDqui4YZbbn40pPlgHPu7QTpteJynyzqKY</string>
 </resources>

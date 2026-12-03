@@ -1,5 +1,6 @@
 package com.example
 
+import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -61,6 +62,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -187,12 +189,16 @@ class MainActivity : ComponentActivity() {
             }
             (data.scheme == "https" || data.scheme == "http") &&
                 (data.host == "gen-lang-client-0776019211.web.app" ||
-                    data.host == "gen-lang-client-0776019211.firebaseapp.com") -> {
+                    data.host == "gen-lang-client-0776019211.firebaseapp.com" ||
+                    data.host?.endsWith("github.io") == true) -> {
+                val fragment = data.fragment.orEmpty()
+                val fragAppMatch = Regex("""/?app/([^/?#]+)""").find(fragment)
                 val segments = data.pathSegments
-                if (segments.size >= 2 && segments[0] == "app") {
-                    segments[1].takeIf { it.isNotBlank() }
-                } else {
-                    "__home__"
+                val appIdx = segments.indexOf("app")
+                when {
+                    fragAppMatch != null -> fragAppMatch.groupValues[1].takeIf { it.isNotBlank() }
+                    appIdx >= 0 && appIdx + 1 < segments.size -> segments[appIdx + 1].takeIf { it.isNotBlank() }
+                    else -> "__home__"
                 }
             }
             else -> null
@@ -235,6 +241,7 @@ private fun NajmMainShell(
     onConsumeDeepLink: () -> Unit
 ) {
     val strings = LocalNajmStrings.current
+    val hostActivity = LocalContext.current as? Activity
     val navController = rememberNavController()
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -467,6 +474,11 @@ private fun NajmMainShell(
                                 onOpenNotifications = { navigateTopLevel(NajmRoutes.NOTIFICATIONS) },
                                 onOpenProfile = { navigateTopLevel(NajmRoutes.PROFILE) },
                                 onOpenPublishApp = { navController.navigate(NajmRoutes.publishApp()) },
+                                onQuickGoogleAuth = { createNew ->
+                                    hostActivity?.let { act ->
+                                        viewModel.signInWithGoogle(act, createNewAccount = createNew)
+                                    }
+                                },
                                 onInitializeCloudStore = viewModel::seedStoreDefaults
                             )
                         }
@@ -531,7 +543,8 @@ private fun NajmMainShell(
                                 notifyNewApps = notifyNewApps,
                                 notifyUpdates = notifyUpdates,
                                 notifyPromos = notifyPromos,
-                                onSignInGoogle = viewModel::signInWithGoogle,
+                                onSignInGoogle = { act -> viewModel.signInWithGoogle(act, createNewAccount = false) },
+                                onCreateAccountGoogle = { act -> viewModel.signInWithGoogle(act, createNewAccount = true) },
                                 onSignInEmail = viewModel::signInWithEmail,
                                 onRegisterEmail = viewModel::registerWithEmail,
                                 onResetPassword = viewModel::resetPassword,

@@ -36,7 +36,9 @@ import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.OpenInBrowser
+import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material3.AlertDialog
@@ -84,6 +86,7 @@ import com.example.ui.components.FirebaseStatusChip
 import com.example.ui.components.GlassCard
 import com.example.ui.components.NajmAuroraBackground
 import com.example.ui.components.NajmGlowButton
+import com.example.ui.components.NajmTutorialVideoCard
 import com.example.ui.components.formatFileSize
 import com.example.ui.theme.AmberGold
 import com.example.ui.theme.CrimsonAlert
@@ -255,6 +258,7 @@ fun ProfileAndSettingsScreen(
     notifyUpdates: Boolean,
     notifyPromos: Boolean,
     onSignInGoogle: (Activity) -> Unit,
+    onCreateAccountGoogle: (Activity) -> Unit = onSignInGoogle,
     onSignInEmail: (String, String) -> Unit = { _, _ -> },
     onRegisterEmail: (String, String, String) -> Unit = { _, _, _ -> },
     onResetPassword: (String) -> Unit = {},
@@ -377,7 +381,7 @@ fun ProfileAndSettingsScreen(
                             )
                             Text(strings.guestNotice, style = MaterialTheme.typography.bodyMedium, color = MetallicMuted)
 
-                            if (isGoogleSignInReady) {
+                            if (isGoogleSignInReady || isFirebaseReady) {
                                 NajmGlowButton(
                                     text = if (authLoading) "..." else strings.signInWithGoogle,
                                     enabled = !authLoading && activity != null,
@@ -386,6 +390,24 @@ fun ProfileAndSettingsScreen(
                                         .fillMaxWidth()
                                         .testTag("google_sign_in_btn")
                                 )
+
+                                OutlinedButton(
+                                    enabled = !authLoading && activity != null,
+                                    onClick = { activity?.let(onCreateAccountGoogle) },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(48.dp)
+                                        .testTag("google_create_account_btn"),
+                                    border = BorderStroke(1.dp, NeonCyan.copy(alpha = 0.65f))
+                                ) {
+                                    Icon(Icons.Filled.PersonAdd, null, tint = NeonCyan, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        text = if (isArabic) "إنشاء حساب جديد باستخدام Google" else "Create Account with Google",
+                                        color = NeonCyan,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
                             }
 
                             HorizontalDivider(color = HairlineBorder)
@@ -760,10 +782,47 @@ fun ProfileAndSettingsScreen(
                 }
             }
 
+            // Embedded Tutorial Video Section inside Settings
+            item {
+                NajmTutorialVideoCard(isArabic = isArabic)
+            }
+
             // Website & Legal Info
             item {
                 GlassCard(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    context.startActivity(
+                                        Intent(Intent.ACTION_VIEW, Uri.parse(FirebaseConfigHelper.OFFICIAL_GITHUB_PAGES_URL))
+                                    )
+                                }
+                                .testTag("open_github_pages_site_btn"),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Icon(Icons.Filled.Public, null, tint = NeonCyan)
+                                Column {
+                                    Text(
+                                        text = if (isArabic) "بوابة المتجر الرسمية (GitHub Pages)" else "Official Web Store (GitHub Pages)",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = PlatinumWhite
+                                    )
+                                    Text(
+                                        text = FirebaseConfigHelper.OFFICIAL_GITHUB_PAGES_URL,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MetallicMuted
+                                    )
+                                }
+                            }
+                            Text(if (isArabic) "فتح" else "Open", color = NeonCyan, fontWeight = FontWeight.Bold)
+                        }
+
+                        HorizontalDivider(color = HairlineBorder)
+
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -776,10 +835,10 @@ fun ProfileAndSettingsScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Icon(Icons.Filled.OpenInBrowser, null, tint = NeonCyan)
+                                Icon(Icons.Filled.OpenInBrowser, null, tint = RoyalPurple)
                                 Text(strings.officialWebsite, style = MaterialTheme.typography.titleMedium, color = PlatinumWhite)
                             }
-                            Text("Web", color = NeonCyan)
+                            Text("Cloud Web", color = MetallicSilver)
                         }
 
                         Row(

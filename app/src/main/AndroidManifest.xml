@@ -15,6 +15,7 @@
     </queries>
 
     <application
+        android:name=".NajmApplication"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -59,6 +60,17 @@
                     android:scheme="https"
                     android:host="gen-lang-client-0776019211.firebaseapp.com"
                     android:pathPrefix="/app" />
+            </intent-filter>
+
+            <!-- Official GitHub Pages App Link -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="https"
+                    android:host="nwemo8373-prog.github.io"
+                    android:pathPrefix="/" />
             </intent-filter>
         </activity>
 

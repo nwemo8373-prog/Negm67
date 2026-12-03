@@ -1,17 +1,22 @@
-name: Deploy NAJM STORE Web & Cloud Functions
+name: Deploy NAJM STORE Website (GitHub Pages & Firebase)
 
 on:
   push:
     branches: [ main, master ]
-    paths:
-      - 'web/**'
-      - 'functions/**'
-      - 'firestore.rules'
-      - 'storage.rules'
   workflow_dispatch:
 
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
 jobs:
-  build_and_deploy_web:
+  build_and_prepare_web:
+    name: Build Official Web Portal
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
@@ -22,11 +27,21 @@ jobs:
         with:
           node-version: '24'
 
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
       - name: Build Official Store Website
         working-directory: web
+        env:
+          VITE_GITHUB_REPO: ${{ github.repository }}
         run: |
           npm install
           npm run build
+
+      - name: Upload GitHub Pages Artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/dist
 
       - name: Build Cloud Functions
         working-directory: functions
@@ -43,10 +58,10 @@ jobs:
             echo "ready=true" >> "$GITHUB_OUTPUT"
           else
             echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "FIREBASE_SERVICE_ACCOUNT secret not configured; skipping live Hosting deploy."
+            echo "FIREBASE_SERVICE_ACCOUNT not configured; deploying via GitHub Pages."
           fi
 
-      - name: Deploy to Firebase Hosting
+      - name: Deploy to Firebase Hosting (Optional)
         if: steps.check_secret.outputs.ready == 'true'
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
@@ -54,3 +69,15 @@ jobs:
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           channelId: live
           projectId: gen-lang-client-0776019211
+
+  deploy_github_pages:
+    name: Publish to GitHub Pages
+    needs: build_and_prepare_web
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy Website to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
